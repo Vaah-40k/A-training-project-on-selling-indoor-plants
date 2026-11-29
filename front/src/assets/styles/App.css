@@ -5,9 +5,15 @@
   --color-bg: #fdfdfd;
   --color-text: #333;
   --radius: 16px;
+  --shadow-card: 0 4px 16px rgba(30, 58, 43, 0.06);
+  --transition-ui: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 body {
   font-family: 'Inter', sans-serif;
@@ -21,6 +27,7 @@ h1, h2, h3 {
 }
 
 .container {
+  width: 100%;
   max-width: 1360px;
   margin: 0 auto;
   padding: 0 12px;
@@ -40,19 +47,20 @@ h1, h2, h3 {
   font-size: 1rem;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
-.btn--dark { 
-  background: var(--color-dark); 
-  color: #fff; 
+.btn--dark {
+  background: var(--color-dark);
+  color: #fff;
 }
-.btn--light { 
-  background: #fff; 
-  color: var(--color-dark); 
+.btn--light {
+  background: #fff;
+  color: var(--color-dark);
 }
-.btn--ghost { 
-  background: transparent; 
-  color: var(--color-dark); 
+.btn--ghost {
+  background: transparent;
+  color: var(--color-dark);
 }
 /* ... существующие стили ... */
 
@@ -60,12 +68,64 @@ h1, h2, h3 {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-width: 0;
 }
 
 .page > main {
   flex: 1 0 auto;
+  min-width: 0;
 }
 
 .page > .footer {
   margin-top: auto;
+}
+
+/* Общая защита от переполнения на узких экранах */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .section-title {
+    font-size: 1.75rem;
+    margin: 44px 0 24px;
+  }
+
+  .btn {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .section-title {
+    font-size: 1.55rem;
+    margin: 36px 0 20px;
+  }
 }

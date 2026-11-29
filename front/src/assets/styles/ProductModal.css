@@ -22,6 +22,7 @@
   max-width: 860px;
   width: 100%;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   position: relative;
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.25);
@@ -55,7 +56,7 @@
 
 .modal__body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0;
 }
 
@@ -63,6 +64,7 @@
   background: var(--color-light-green);
   border-radius: var(--radius) 0 0 var(--radius);
   overflow: hidden;
+  min-width: 0;
 }
 .modal__img img {
   width: 100%;
@@ -77,6 +79,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .modal__category {
@@ -88,6 +91,7 @@
 .modal__title {
   font-size: 1.8rem;
   margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 .modal__price {
   font-size: 1.2rem;
@@ -100,6 +104,7 @@
   color: #555;
   line-height: 1.5;
   margin: 8px 0;
+  overflow-wrap: anywhere;
 }
 
 .modal__care {
@@ -121,6 +126,7 @@
   gap: 6px;
   font-size: 0.85rem;
   color: #444;
+  overflow-wrap: anywhere;
 }
 .modal__care-list strong { color: var(--color-dark); }
 
@@ -130,9 +136,63 @@
 }
 
 @media (max-width: 720px) {
-  .modal__body { grid-template-columns: 1fr; }
-  .modal__img { border-radius: var(--radius) var(--radius) 0 0; }
-  .modal__img img { min-height: 220px; }
-  .modal__info { padding: 22px; }
-  .modal__title { font-size: 1.4rem; }
+  .modal {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .modal__content {
+    max-height: calc(100dvh - 24px);
+    margin: auto 0;
+  }
+
+  .modal__body {
+    grid-template-columns: 1fr;
+  }
+
+  .modal__img {
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .modal__img img {
+    height: 240px;
+    min-height: 220px;
+    max-height: 280px;
+  }
+
+  .modal__info {
+    padding: 22px;
+  }
+
+  .modal__title {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .modal {
+    padding: 8px;
+  }
+
+  .modal__content {
+    max-height: calc(100dvh - 16px);
+  }
+
+  .modal__img img {
+    height: 200px;
+    min-height: 180px;
+  }
+
+  .modal__info {
+    padding: 18px;
+  }
+
+  .modal__care {
+    padding: 13px;
+  }
+
+  .modal__close {
+    top: 10px;
+    right: 10px;
+  }
 }

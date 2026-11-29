@@ -5,13 +5,13 @@ import { jwtDecoded } from "../utils/jwtDecoded";
 import { useCart } from "../context/CartContext";
 import "../assets/styles/Cart.css";
 
-async function readResponse(response) {
+const readResponse = async (response) => {
   try {
     return await response.json();
   } catch {
     return {};
   }
-}
+};
 
 const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
   const {
@@ -28,15 +28,15 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
   const [ordering, setOrdering] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
-  const JWTtoken = localStorage.getItem("JWTtoken");
+  const token = localStorage.getItem("JWTtoken");
   const user = jwtDecoded();
-  const id_user = user?.id_user ?? user?.id ?? null;
-  const isAuthenticated = Boolean(JWTtoken && id_user !== null);
+  const userId = user?.id_user ?? user?.id ?? null;
+  const isAuthenticated = Boolean(token && userId != null);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadBasket() {
+    const loadBasket = async () => {
       if (!isAuthenticated) {
         setLoading(false);
         return;
@@ -49,25 +49,21 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
         const response = await fetch("/api/show_user_basket", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id_user }),
+          body: JSON.stringify({ id_user: userId }),
           signal: controller.signal,
         });
-
-        const resData = await readResponse(response);
+        const data = await readResponse(response);
 
         if (!response.ok) {
-          throw new Error(resData.message || "Не удалось загрузить корзину");
+          throw new Error(data.message || "Не удалось загрузить корзину");
         }
 
-        if (
-          resData.message === "Ваша корзина пуста" ||
-          !Array.isArray(resData.data)
-        ) {
+        if (data.message === "Ваша корзина пуста" || !Array.isArray(data.data)) {
           replaceCart([]);
           return;
         }
 
-        const formattedItems = resData.data.map((item) => ({
+        const formattedItems = data.data.map((item) => ({
           id: item.id_plant,
           qty: Number(item.count_plant) || 1,
           name: item["plant.name"] || "Неизвестное растение",
@@ -76,81 +72,69 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
         }));
 
         replaceCart(formattedItems);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(err.message || "Ошибка при загрузке корзины");
+      } catch (loadError) {
+        if (loadError.name !== "AbortError") {
+          setError(loadError.message || "Ошибка при загрузке корзины");
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
-    }
+    };
 
     loadBasket();
-
     return () => controller.abort();
-  }, [id_user, isAuthenticated, replaceCart]);
+  }, [userId, isAuthenticated, replaceCart]);
 
-  const changeQty = async (id_plant, delta) => {
-    const currentItem = items.find(
-      (item) => String(item.id) === String(id_plant),
-    );
-
-    if (!currentItem || currentItem.qty + delta < 1) {
-      return;
-    }
+  const changeQty = async (plantId, delta) => {
+    const currentItem = items.find((item) => String(item.id) === String(plantId));
+    if (!currentItem || currentItem.qty + delta < 1) return;
 
     if (!isAuthenticated) {
-      changeCartQty(id_plant, delta);
+      changeCartQty(plantId, delta);
       return;
     }
 
     try {
       setError(null);
-
       const response = await fetch("/api/update_user_basket", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id_user, id_plant, delta }),
+        body: JSON.stringify({ id_user: userId, id_plant: plantId, delta }),
       });
-
       const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(data.message || "Не удалось изменить количество");
       }
 
-      changeCartQty(id_plant, delta);
-    } catch (err) {
-      setError(err.message || "Ошибка изменения количества");
+      changeCartQty(plantId, delta);
+    } catch (updateError) {
+      setError(updateError.message || "Ошибка изменения количества");
     }
   };
 
-  const removeFromCart = async (id_plant) => {
+  const removeFromCart = async (plantId) => {
     if (!isAuthenticated) {
-      removeCartItem(id_plant);
+      removeCartItem(plantId);
       return;
     }
 
     try {
       setError(null);
-
       const response = await fetch("/api/remove_plant_in_basket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id_user, id_plant }),
+        body: JSON.stringify({ id_user: userId, id_plant: plantId }),
       });
-
       const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(data.message || "Не удалось удалить товар");
       }
 
-      removeCartItem(id_plant);
-    } catch (err) {
-      setError(err.message || "Ошибка удаления товара");
+      removeCartItem(plantId);
+    } catch (removeError) {
+      setError(removeError.message || "Ошибка удаления товара");
     }
   };
 
@@ -158,20 +142,18 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
     if (isAuthenticated) {
       try {
         setError(null);
-
         const response = await fetch("/api/remove_all_basket", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id_user }),
+          body: JSON.stringify({ id_user: userId }),
         });
-
         const data = await readResponse(response);
 
         if (!response.ok) {
           throw new Error(data.message || "Не удалось очистить корзину");
         }
-      } catch (err) {
-        setError(err.message || "Ошибка очистки корзины");
+      } catch (clearError) {
+        setError(clearError.message || "Ошибка очистки корзины");
         return;
       }
     }
@@ -180,10 +162,7 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
   };
 
   const addPurchases = async () => {
-    console.log(items);
-    if (ordering || items.length === 0) {
-      return;
-    }
+    if (ordering || items.length === 0) return;
 
     setOrdering(true);
     setError(null);
@@ -192,47 +171,26 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
       const response = await fetch("/api/add_purchases_user", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id_user, items }),
+        body: JSON.stringify({ id_user: userId, items }),
       });
-
       const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(data.message || "Не удалось оформить заказ");
       }
 
+      // Текущий сервер очищает таблицу basket внутри add_purchases_user.
       clearCart();
-
-      try {
-        const clearResponse = await fetch("/api/remove_all_basket", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id_user }),
-        });
-        const clearData = await readResponse(clearResponse);
-
-        if (!clearResponse.ok) {
-          setError(
-            clearData.message ||
-              "Заказ создан, но серверную корзину не удалось очистить.",
-          );
-        }
-      } catch (clearError) {
-        setError("Заказ создан, но серверную корзину не удалось очистить.");
-      }
-
       setOrderSuccess(true);
-    } catch (err) {
-      setError(err.message || "Ошибка оформления заказа");
+    } catch (orderError) {
+      setError(orderError.message || "Ошибка оформления заказа");
     } finally {
       setOrdering(false);
     }
   };
 
   const handleCheckout = () => {
-    if (items.length === 0) {
-      return;
-    }
+    if (items.length === 0 || ordering) return;
 
     if (!isAuthenticated) {
       onRequireAuth?.();
@@ -262,7 +220,7 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
 
       <main className="cart">
         <div className="container">
-          <button className="cart__back" onClick={onBack}>
+          <button type="button" className="cart__back" onClick={onBack}>
             ← Вернуться на главную
           </button>
 
@@ -275,19 +233,14 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
               <p className="cart__success-text">
                 Спасибо за покупку. Мы свяжемся с вами в ближайшее время.
               </p>
-              {error && (
-                <p style={{ color: "#b45309", marginBottom: "16px" }}>
-                  {error}
-                </p>
-              )}
-              <button className="btn btn--dark" onClick={onShopNow}>
+              <button type="button" className="btn btn--dark" onClick={onShopNow}>
                 Продолжить покупки
               </button>
             </div>
           ) : (
             <>
               {error && (
-                <p style={{ color: "red", marginBottom: "20px" }}>
+                <p role="alert" style={{ color: "red", marginBottom: "20px" }}>
                   Ошибка: {error}
                 </p>
               )}
@@ -295,7 +248,7 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
               {items.length === 0 ? (
                 <div className="cart__empty">
                   <p>Ваша корзина пуста.</p>
-                  <button className="btn btn--dark" onClick={onShopNow}>
+                  <button type="button" className="btn btn--dark" onClick={onShopNow}>
                     Перейти в каталог
                   </button>
                 </div>
@@ -303,9 +256,9 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                 <div className="cart__layout">
                   <div className="cart__list">
                     {items.map((item) => (
-                      <article className="cart-item" id={item.id} id={item.id}>
+                      <article className="cart-item" key={item.id}>
                         <div className="cart-item__img">
-                          <img src={item.img} alt={item.name} />
+                          <img src={item.img} alt={item.name} loading="lazy" decoding="async" />
                         </div>
 
                         <div className="cart-item__info">
@@ -316,11 +269,11 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                         </div>
 
                         <div className="cart-item__qty">
-                          <button onClick={() => changeQty(item.id, -1)}>
+                          <button type="button" onClick={() => changeQty(item.id, -1)} aria-label={`Уменьшить количество ${item.name}`}>
                             −
                           </button>
                           <span>{item.qty}</span>
-                          <button onClick={() => changeQty(item.id, 1)}>
+                          <button type="button" onClick={() => changeQty(item.id, 1)} aria-label={`Увеличить количество ${item.name}`}>
                             +
                           </button>
                         </div>
@@ -330,41 +283,37 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                         </div>
 
                         <button
+                          type="button"
                           className="cart-item__remove"
                           onClick={() => removeFromCart(item.id)}
-                          aria-label="Удалить"
+                          aria-label={`Удалить ${item.name} из корзины`}
                         >
                           ✕
                         </button>
                       </article>
                     ))}
 
-                    <button className="cart__clear" onClick={removeAllBasket}>
+                    <button type="button" className="cart__clear" onClick={removeAllBasket}>
                       Очистить корзину
                     </button>
                   </div>
 
                   <aside className="cart__summary">
                     <h2 className="cart__summary-title">Итого</h2>
-
                     <div className="cart__summary-row">
                       <span>Товары</span>
-                      <span>
-                        {items.reduce((sum, item) => sum + item.qty, 0)} шт.
-                      </span>
+                      <span>{items.reduce((sum, item) => sum + item.qty, 0)} шт.</span>
                     </div>
-
                     <div className="cart__summary-row">
                       <span>Доставка</span>
                       <span>Бесплатно</span>
                     </div>
-
                     <div className="cart__summary-row cart__summary-row--total">
                       <span>Сумма</span>
                       <span>${totalPrice.toFixed(2)}</span>
                     </div>
-
                     <button
+                      type="button"
                       className="btn btn--dark cart__checkout"
                       onClick={handleCheckout}
                       disabled={ordering}

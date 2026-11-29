@@ -22,7 +22,7 @@ const products = [
     img: snakePlant,
     name: "Сансевиерия",
     price: "$24.99",
-    category: "Indoor",
+    category: "Комнатные",
     description:
       "Неприхотливое суккулентное растение с жёсткими вертикальными листьями. Отлично очищает воздух и переносит редкий полив — идеальный выбор для новичков.",
     care: {
@@ -37,7 +37,7 @@ const products = [
     img: peaceLily,
     name: "Спатифиллум",
     price: "$22.99",
-    category: "Indoor",
+    category: "Комнатные",
     description:
       "Элегантное растение с белыми «парусами» соцветий. Любит рассеянный свет и регулярный полив, отлично подходит для спальни и гостиной.",
     care: {
@@ -52,7 +52,7 @@ const products = [
     img: monstera,
     name: "Монстера",
     price: "$29.99",
-    category: "Indoor",
+    category: "Комнатные",
     description:
       "Крупное тропическое растение с характерными резными листьями. Быстро растёт и становится эффектным акцентом интерьера.",
     care: {
@@ -67,7 +67,7 @@ const products = [
     img: zzPlant,
     name: "Замиокулькас",
     price: "$26.99",
-    category: "Indoor",
+    category: "Комнатные",
     description:
       "«Долларовое дерево» с глянцевыми тёмно-зелёными листьями. Запасает влагу в клубнях, поэтому переносит длительную засуху без вреда.",
     care: {
@@ -114,11 +114,11 @@ const BestSellers = () => {
                   className="product__add"
                   aria-label="Добавить в корзину"
                   onClick={(e) => {
-                  e.stopPropagation();
-                  addToCart(p, payloadUserData?.id); // ← ?.id
+                    e.stopPropagation();
+                    addToCart(p, payloadUserData?.id); // ← ?.id
                   }}
                 >
-                <img src={cartAddIcon} alt="" />
+                  <img src={cartAddIcon} alt="" />
                 </button>
               </div>
             </article>

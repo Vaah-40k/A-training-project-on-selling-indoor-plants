@@ -5,9 +5,13 @@ const app = express();
 const path = require("path");
 const fs = require("fs");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const multer = require("multer");
+const {
+  CountObject7DaysAgo,
+} = require("../front/src/utils/CountObject7DaysAgo");
+const { Op, Sequelize } = require("sequelize");
 require("dotenv").config();
-
-app.use(express.json());
 
 const {
   validateFormRegistration,
@@ -23,6 +27,119 @@ const {
   purchasesModules,
 } = require("./bd/indexdb");
 
+// КОД ДЛЯ ХРАНЕНИЯ КАРТИНОК
+
+// Папка для изображений товаров
+
+// Папка для изображений товаров
+const uploadsDir = path.join(__dirname, "uploads");
+
+fs.mkdirSync(uploadsDir, { recursive: true });
+
+// Разрешённые форматы изображений
+const allowedImageTypes = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
+// Multer сохраняет файл в оперативную память.
+// На диск мы запишем его уже после определения категории.
+const upload = multer({
+  storage: multer.memoryStorage(),
+
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+
+  fileFilter: (req, file, cb) => {
+    if (!allowedImageTypes[file.mimetype]) {
+      return cb(new Error("Разрешены только изображения JPG, PNG и WEBP"));
+    }
+
+    cb(null, true);
+  },
+});
+
+// Обработка ошибок загрузки
+const uploadProductImage = (req, res, next) => {
+  upload.single("image")(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        message: err.message,
+      });
+    }
+
+    next();
+  });
+};
+
+// Транслитерация русских букв для названий папок
+const transliterationMap = {
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "yo",
+  ж: "zh",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "kh",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "shch",
+  ъ: "",
+  ы: "y",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+};
+
+// Формирование безопасного имени папки по категории
+const getCategoryFolderName = (category) => {
+  const normalized = category.trim().toLowerCase().normalize("NFC");
+
+  const transliterated = normalized.replace(/[а-яё]/g, (char) => {
+    return transliterationMap[char] || "";
+  });
+
+  const slug = transliterated
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+
+  // Хеш предотвращает совпадение имён разных категорий
+  const hash = crypto
+    .createHash("sha1")
+    .update(normalized)
+    .digest("hex")
+    .slice(0, 8);
+
+  return `${slug || "category"}-${hash}`;
+};
+
+// Раздача изображений через HTTP
+app.use("/uploads", express.static(uploadsDir));
+
+app.use(express.json());
+
+// ЭНДПОИНТЫ
 app.get("/", async (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   const html = await fs.readFileSync(path.join(__dirname, "index.html"));
@@ -30,26 +147,40 @@ app.get("/", async (req, res) => {
 });
 
 app.post("/api/regisration_user", async (req, res) => {
-  const result = await validateFormRegistration(req.body);
-  if (!result.isValid) {
-    console.log("Не удачная валидация -", result);
-    return res
-      .status(400)
-      .json({ isValidation: result.isValid, error: result.errors });
-  }
-  const user = userModules.build({
-    name: req.body.name,
-    email: req.body.email,
-    password: req.body.password,
-    phone: req.body.phone,
-  });
+  try {
+    const result = await validateFormRegistration(req.body);
+    if (!result.isValid) {
+      console.log("Не удачная валидация -", result);
+      return res.status(500).json({
+        isValidation: false,
+        error: result.errors,
+        message: "Не удачная валидация -",
+      });
+    }
+    const user = userModules.build({
+      name: req.body.name,
+      email: req.body.email,
+      password: req.body.password,
+      phone: req.body.phone,
+    });
 
-  const hash = await bcrypt.hash(req.body.password, 12);
-  user.password = hash;
-  await user.save();
-  const token = createJWT(user.id_user, user.email, user.name, user.phone);
-  console.log("Создан новый пользователь");
-  res.status(200).json({ isValidation: true, token });
+    const hash = await bcrypt.hash(req.body.password, 12);
+    user.password = hash;
+    await user.save();
+    const token = createJWT(user.id_user, user.email, user.name, user.phone);
+    console.log("Создан новый пользователь");
+    res.status(200).json({ isValidation: true, token });
+  } catch (err) {
+    console.log(
+      "Ошибка сервера, невозможно зарегистрировать пользователя",
+      -err,
+    );
+    return res.status(500).json({
+      isValidation: false,
+      error: err,
+      message: "Ошибка сервера, невозможно зарегистрировать пользователя",
+    });
+  }
 });
 
 app.post("/api/autarization", async (req, res) => {
@@ -260,6 +391,7 @@ app.get("/api/show_plants", async (req, res) => {
           humidity: plants[index].humidity,
           temp: plants[index].temperature,
         },
+        img: plants[index].url_link,
         url_link: plants[index].url_link,
       };
       plantsSendToFront.push(plantObject);
@@ -269,6 +401,215 @@ app.get("/api/show_plants", async (req, res) => {
   } catch (err) {
     res.status(404).json({
       message: "Произошла ошибка сервера, невозможно отправить список растений",
+    });
+  }
+});
+
+app.post("/api/add_plant", uploadProductImage, async (req, res) => {
+  let savedImagePath = null;
+
+  try {
+    const {
+      type,
+      name,
+      description,
+      price,
+      light,
+      watering,
+      humidity,
+      temperature,
+    } = req.body;
+
+    // Проверяем изображение
+    if (!req.file) {
+      return res.status(400).json({
+        message: "Необходимо загрузить изображение товара",
+      });
+    }
+
+    // Подготавливаем данные
+    const plantData = {
+      type: typeof type === "string" ? type.trim() : "",
+      name: typeof name === "string" ? name.trim() : "",
+      description: typeof description === "string" ? description.trim() : "",
+      price: Number(price),
+      light: typeof light === "string" ? light.trim() : "",
+      watering: typeof watering === "string" ? watering.trim() : "",
+      humidity: typeof humidity === "string" ? humidity.trim() : "",
+      temperature: typeof temperature === "string" ? temperature.trim() : "",
+    };
+
+    // Проверяем обязательные поля
+    if (
+      !plantData.type ||
+      !plantData.name ||
+      !plantData.description ||
+      !plantData.light ||
+      !plantData.watering ||
+      !plantData.humidity ||
+      !plantData.temperature ||
+      !Number.isFinite(plantData.price) ||
+      plantData.price <= 0
+    ) {
+      return res.status(400).json({
+        message: "Проверьте правильность заполнения формы",
+      });
+    }
+
+    // Проверяем длину значений согласно структуре БД
+    if (
+      plantData.type.length > 50 ||
+      plantData.name.length > 50 ||
+      plantData.light.length > 100 ||
+      plantData.watering.length > 100 ||
+      plantData.humidity.length > 50 ||
+      plantData.temperature.length > 50
+    ) {
+      return res.status(400).json({
+        message: "Одно или несколько полей превышают допустимую длину",
+      });
+    }
+
+    // Определяем категорию
+    const categoryFolder = getCategoryFolderName(plantData.type);
+
+    // Создаём папку категории
+    const categoryDir = path.join(uploadsDir, categoryFolder);
+
+    await fs.promises.mkdir(categoryDir, {
+      recursive: true,
+    });
+
+    // Формируем имя изображения
+    const extension = allowedImageTypes[req.file.mimetype];
+
+    const filename = crypto.randomBytes(12).toString("hex") + extension;
+
+    savedImagePath = path.join(categoryDir, filename);
+
+    // Сохраняем изображение в папку категории
+    await fs.promises.writeFile(savedImagePath, req.file.buffer, {
+      flag: "wx",
+    });
+
+    // Путь, который будет храниться в БД
+    const url_link = `/uploads/${categoryFolder}/${filename}`;
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Создаём запись в БД
+    const newPlant = await plugs.create({
+      type: plantData.type,
+      name: plantData.name,
+      description: plantData.description,
+      price: plantData.price,
+      light: plantData.light,
+      watering: plantData.watering,
+      humidity: plantData.humidity,
+      temperature: plantData.temperature,
+      url_link,
+      createdAt: today,
+      updatedAt: today,
+    });
+
+    console.log(
+      `Добавлен товар "${plantData.name}" в категорию "${plantData.type}"`,
+    );
+
+    return res.status(201).json({
+      message: "Товар успешно добавлен",
+      plant: newPlant,
+    });
+  } catch (err) {
+    console.error("Ошибка добавления товара:", err);
+
+    // Удаляем файл, если произошла ошибка при записи в БД
+    if (savedImagePath) {
+      await fs.promises.unlink(savedImagePath).catch(() => {});
+    }
+
+    return res.status(500).json({
+      message: "Не удалось добавить товар",
+    });
+  }
+});
+
+app.delete("/api/remove_plant/:id", async (req, res) => {
+  try {
+    const id_plant = Number(req.params.id);
+
+    if (!Number.isInteger(id_plant) || id_plant <= 0) {
+      return res.status(400).json({
+        message: "Некорректный ID товара",
+      });
+    }
+
+    // Находим товар
+    const plant = await plugs.findOne({
+      where: {
+        id_plant,
+      },
+      raw: true,
+    });
+
+    if (!plant) {
+      return res.status(404).json({
+        message: "Товар не найден",
+      });
+    }
+
+    // Удаляем товар из корзин пользователей
+    await basket.destroy({
+      where: {
+        id_plant,
+      },
+    });
+
+    // Удаляем товар из БД
+    await plugs.destroy({
+      where: {
+        id_plant,
+      },
+    });
+
+    // Удаляем изображение с диска
+    if (plant.url_link && plant.url_link.startsWith("/uploads/")) {
+      const relativePath = plant.url_link.slice("/uploads/".length);
+
+      const imagePath = path.resolve(uploadsDir, relativePath);
+      const uploadsRoot = path.resolve(uploadsDir);
+
+      // Защита от выхода за пределы папки uploads
+      if (imagePath.startsWith(uploadsRoot + path.sep)) {
+        await fs.promises.unlink(imagePath).catch((err) => {
+          if (err.code !== "ENOENT") {
+            console.error("Ошибка удаления изображения:", err);
+          }
+        });
+
+        // Пытаемся удалить папку категории, если она пустая
+        const categoryDir = path.dirname(imagePath);
+
+        if (categoryDir !== uploadsRoot) {
+          await fs.promises.rmdir(categoryDir).catch((err) => {
+            if (err.code !== "ENOTEMPTY" && err.code !== "ENOENT") {
+              console.error("Ошибка удаления папки категории:", err);
+            }
+          });
+        }
+      }
+    }
+
+    console.log("Удалён товар:", plant.name);
+
+    return res.status(200).json({
+      message: "Товар успешно удалён",
+    });
+  } catch (err) {
+    console.error("Ошибка удаления товара:", err);
+
+    return res.status(500).json({
+      message: "Не удалось удалить товар",
     });
   }
 });
@@ -294,4 +635,75 @@ app.post("/api/remove_all_basket", async (req, res) => {
   }
 });
 
+app.get("/api/get_static_data_admin", async (req, res) => {
+  try {
+    let mockStats = [];
+    function pushMockStats(label, value, trend) {
+      mockStats.push({
+        label,
+        value,
+        trend,
+      });
+    }
+    async function countingObjects(sequelizeObject) {
+      const countSequelizeObjectNew = await sequelizeObject.count({
+        where: {
+          createdAt: {
+            [Op.gte]: CountObject7DaysAgo(),
+          },
+        },
+      });
+      const countSequelizeObjectAll = await sequelizeObject.count();
+      return [countSequelizeObjectAll, countSequelizeObjectNew];
+    }
+
+    function revenueСalculation(dataRevenue) {
+      const quantityRevenue = dataRevenue.reduce((accumulator, item) => {
+        if (item.status == "Доставлен") {
+          const dataPlant = JSON.parse(item.plants_data);
+          accumulator += dataPlant[0].price * dataPlant[0].qty;
+        }
+        return accumulator;
+      }, 0);
+      return `$${Math.floor(quantityRevenue)}`;
+    }
+
+    const purchasesAllData = await purchasesModules.findAll({
+      raw: true,
+    });
+
+    const purchasesNewData = await purchasesModules.findAll({
+      where: {
+        createdAt: {
+          [Op.gte]: CountObject7DaysAgo(),
+        },
+      },
+      raw: true,
+    });
+
+    const allRevenue = revenueСalculation(purchasesAllData);
+    const newRevenue = revenueСalculation(purchasesNewData);
+
+    const countUser = await countingObjects(userModules);
+    const countPurchases = await countingObjects(purchasesModules);
+    const countPlugs = await countingObjects(plugs);
+
+    pushMockStats("Пользователи", countUser[0], countUser[1]);
+    pushMockStats("Заказы", countPurchases[0], countPurchases[1]);
+    pushMockStats("Товары", countPlugs[0], countPlugs[1]);
+    pushMockStats("Заказы", allRevenue, newRevenue);
+
+    res.status(200).json({ mockStats });
+  } catch (err) {
+    console.log(
+      "Ошибка сервера, невозможно получить статистику для администратора",
+      -err,
+    );
+    res.status(500).json({
+      error: err,
+      message:
+        "Ошибка сервера, невозможно получить статистику для администратора",
+    });
+  }
+});
 app.listen(PORT, () => console.log(`Сервер запущен на порту - ${PORT}`));

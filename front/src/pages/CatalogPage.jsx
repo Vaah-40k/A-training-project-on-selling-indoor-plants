@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import ProductModal from "../components/ProductModal";
@@ -12,31 +12,30 @@ const cartAddIcon = `data:image/svg+xml;utf8,${encodeURIComponent(
   </svg>`,
 )}`;
 
-const PER_PAGE = 12;
+const PRODUCTS_PER_PAGE = 12;
 
-const getPageNumbers = (current, total) => {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, index) => index + 1);
+const getPageNumbers = (currentPage, totalPages) => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
   }
 
-  const pages = new Set([1, total, current, current - 1, current + 1]);
-  const sorted = [...pages]
-    .filter((pageNumber) => pageNumber >= 1 && pageNumber <= total)
+  const pageSet = new Set([
+    1,
+    totalPages,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+  ]);
+  const sortedPages = [...pageSet]
+    .filter((pageNumber) => pageNumber >= 1 && pageNumber <= totalPages)
     .sort((a, b) => a - b);
 
-  const result = [];
-  let previous = 0;
-
-  for (const pageNumber of sorted) {
-    if (pageNumber - previous > 1) {
-      result.push("…");
-    }
-
+  return sortedPages.reduce((result, pageNumber, index) => {
+    const previousPage = sortedPages[index - 1];
+    if (previousPage && pageNumber - previousPage > 1) result.push("…");
     result.push(pageNumber);
-    previous = pageNumber;
-  }
-
-  return result;
+    return result;
+  }, []);
 };
 
 const CatalogPage = ({ onBack, ...headerProps }) => {
@@ -44,60 +43,43 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeCategory, setActiveCategory] = useState("Все");
-  const [selected, setSelected] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [page, setPage] = useState(1);
 
   const { addToCart } = useCart();
   const gridRef = useRef(null);
 
-  const filtered = useMemo(() => {
-    return activeCategory === "Все"
-      ? products
-      : products.filter((product) => product.category === activeCategory);
-  }, [products, activeCategory]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-
-  const visibleProducts = filtered.slice(
-    (page - 1) * PER_PAGE,
-    page * PER_PAGE,
+  const categories = useMemo(
+    () => ["Все", ...new Set(products.map((product) => product.category).filter(Boolean))],
+    [products],
   );
+
+  const filteredProducts = useMemo(
+    () =>
+      activeCategory === "Все"
+        ? products
+        : products.filter((product) => product.category === activeCategory),
+    [products, activeCategory],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
+  const visibleProducts = useMemo(() => {
+    const start = (page - 1) * PRODUCTS_PER_PAGE;
+    return filteredProducts.slice(start, start + PRODUCTS_PER_PAGE);
+  }, [filteredProducts, page]);
 
   useEffect(() => {
     setPage(1);
   }, [activeCategory]);
 
   useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
+    if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
-
-  const handleAdd = (product) => {
-    addToCart(product);
-    setSelected(null);
-  };
-
-  const goToPage = (nextPage) => {
-    const clampedPage = Math.min(Math.max(1, nextPage), totalPages);
-
-    if (clampedPage === page) {
-      return;
-    }
-
-    setPage(clampedPage);
-    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const categories = [
-    "Все",
-    ...new Set(products.map((plant) => plant.category).filter(Boolean)),
-  ];
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadPlants() {
+    const loadProducts = async () => {
       try {
         setLoading(true);
         setError(null);
@@ -107,36 +89,41 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
         });
 
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          throw new Error(`Не удалось загрузить каталог (HTTP ${response.status})`);
         }
 
         const data = await response.json();
         setProducts(
           Array.isArray(data.plantsSendToFront) ? data.plantsSendToFront : [],
         );
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(err.message || "Не удалось загрузить каталог");
+      } catch (loadError) {
+        if (loadError.name !== "AbortError") {
+          setError(loadError.message || "Не удалось загрузить каталог");
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
-    }
+    };
 
-    loadPlants();
-
+    loadProducts();
     return () => controller.abort();
   }, []);
 
-  if (loading) {
-    return <p>Загрузка каталога...</p>;
-  }
+  const handleAddToCart = (product) => {
+    addToCart(product);
+    setSelectedProduct(null);
+  };
 
-  if (error) {
-    return <p>Ошибка: {error}</p>;
-  }
+  const goToPage = (nextPage) => {
+    const next = Math.min(Math.max(1, nextPage), totalPages);
+    if (next === page) return;
+
+    setPage(next);
+    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  if (loading) return <p>Загрузка каталога...</p>;
+  if (error) return <p role="alert">Ошибка: {error}</p>;
 
   return (
     <div className="page">
@@ -144,7 +131,7 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
 
       <main className="catalog">
         <div className="container">
-          <button className="catalog__back" onClick={onBack}>
+          <button type="button" className="catalog__back" onClick={onBack}>
             ← Вернуться на главную
           </button>
 
@@ -156,10 +143,10 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
           <div className="catalog__filters">
             {categories.map((category) => (
               <button
-                id={category}
-                className={`catalog__filter ${
-                  activeCategory === category ? "is-active" : ""
-                }`}
+                type="button"
+                key={category}
+                className={`catalog__filter ${activeCategory === category ? "is-active" : ""}`}
+                aria-pressed={activeCategory === category}
                 onClick={() => setActiveCategory(category)}
               >
                 {category}
@@ -171,28 +158,38 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
             {visibleProducts.map((product) => (
               <article
                 className="catalog-card"
-                id={product.id}
-                id={product.id}
-                onClick={() => setSelected(product)}
+                key={product.id}
+                id={`product-${product.id}`}
+                onClick={() => setSelectedProduct(product)}
+                tabIndex={0}
+                role="button"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedProduct(product);
+                  }
+                }}
               >
                 <div className="catalog-card__img">
-                  <img src={product.img} alt={product.name} />
+                  <img
+                    src={product.img || "/img/placeholder.jpg"}
+                    alt={product.name}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
 
                 <div className="catalog-card__info">
                   <div>
                     <h3 className="catalog-card__name">{product.name}</h3>
-                    <span className="catalog-card__category">
-                      {product.category}
-                    </span>
-                    <span className="catalog-card__price">
-                      ${product.price}
-                    </span>
+                    <span className="catalog-card__category">{product.category}</span>
+                    <span className="catalog-card__price">${product.price}</span>
                   </div>
 
                   <button
+                    type="button"
                     className="catalog-card__add"
-                    aria-label="Добавить в корзину"
+                    aria-label={`Добавить ${product.name} в корзину`}
                     onClick={(event) => {
                       event.stopPropagation();
                       addToCart(product);
@@ -205,16 +202,14 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
             ))}
           </div>
 
-          {filtered.length === 0 && (
+          {filteredProducts.length === 0 && (
             <p className="catalog__empty">В этой категории пока нет товаров.</p>
           )}
 
           {totalPages > 1 && (
-            <nav
-              className="catalog__pagination"
-              aria-label="Пагинация каталога"
-            >
+            <nav className="catalog__pagination" aria-label="Пагинация каталога">
               <button
+                type="button"
                 className="catalog__page-btn"
                 onClick={() => goToPage(page - 1)}
                 disabled={page === 1}
@@ -223,29 +218,26 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
                 ← Назад
               </button>
 
-              {getPageNumbers(page, totalPages).map((item, index) =>
-                item === "…" ? (
-                  <span
-                    className="catalog__page-ellipsis"
-                    id={`ellipsis-${index}`}
-                  >
+              {getPageNumbers(page, totalPages).map((pageNumber, index) =>
+                pageNumber === "…" ? (
+                  <span className="catalog__page-ellipsis" key={`ellipsis-${index}`}>
                     …
                   </span>
                 ) : (
                   <button
-                    id={item}
-                    className={`catalog__page-btn ${
-                      item === page ? "is-active" : ""
-                    }`}
-                    onClick={() => goToPage(item)}
-                    aria-current={item === page ? "page" : undefined}
+                    type="button"
+                    key={pageNumber}
+                    className={`catalog__page-btn ${pageNumber === page ? "is-active" : ""}`}
+                    onClick={() => goToPage(pageNumber)}
+                    aria-current={pageNumber === page ? "page" : undefined}
                   >
-                    {item}
+                    {pageNumber}
                   </button>
                 ),
               )}
 
               <button
+                type="button"
                 className="catalog__page-btn"
                 onClick={() => goToPage(page + 1)}
                 disabled={page === totalPages}
@@ -259,9 +251,9 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
       </main>
 
       <ProductModal
-        product={selected}
-        onClose={() => setSelected(null)}
-        onAddToCart={handleAdd}
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onAddToCart={handleAddToCart}
       />
 
       <Footer />

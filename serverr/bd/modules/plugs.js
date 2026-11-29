@@ -40,7 +40,6 @@ module.exports = function (sequelize) {
     },
     {
       tableName: "plants",
-      timestamps: false,
     },
   );
 };

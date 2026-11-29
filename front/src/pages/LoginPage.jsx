@@ -1,60 +1,85 @@
 import { useState } from "react";
 import "../assets/styles/Auth.css";
 
+const initialForm = { email: "", password: "" };
+
+const readResponse = async (response) => {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+};
+
 const LoginPage = ({ onBack, onGoRegister }) => {
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: "" });
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "", server: "" }));
   };
 
-  const validate = () => {
-    const err = {};
-    if (!form.email.trim()) err.email = "Введите email";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      err.email = "Некорректный email";
-    if (!form.password) err.password = "Введите пароль";
-    else if (form.password.length < 6) err.password = "Минимум 6 символов";
-    return err;
+  const validateForm = () => {
+    const nextErrors = {};
+    const email = form.email.trim();
+
+    if (!email) {
+      nextErrors.email = "Введите email";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      nextErrors.email = "Некорректный email";
+    }
+
+    if (!form.password) {
+      nextErrors.password = "Введите пароль";
+    } else if (form.password.length < 6) {
+      nextErrors.password = "Минимум 6 символов";
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const err = validate();
-    setErrors(err);
-    if (Object.keys(err).length) return;
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submitting || !validateForm()) return;
+
+    setSubmitting(true);
 
     try {
-      const respone = await fetch("/api/autarization", {
+      const response = await fetch("/api/autarization", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: form.email,
+          email: form.email.trim(),
           password: form.password,
         }),
       });
-      const data = await respone.json();
-      console.log(data);
-      if (data.isValidation) {
-        localStorage.setItem("JWTtoken", data.token);
-      } else {
-        console.log(data);
+      const data = await readResponse(response);
+
+      if (!response.ok || !data.isValidation || !data.token) {
+        throw new Error(data.message || "Неверная почта или пароль");
       }
-    } catch (err) {
-      console.log("Ошибка-", err);
+
+      localStorage.setItem("JWTtoken", data.token);
+      setSubmitted(true);
+    } catch (error) {
+      setErrors((previous) => ({
+        ...previous,
+        server: error.message || "Не удалось выполнить вход",
+      }));
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitted(true);
   };
 
   return (
     <div className="auth">
       <div className="auth__card">
-        <button className="auth__back" onClick={onBack}>
+        <button type="button" className="auth__back" onClick={onBack}>
           ← Вернуться в магазин
         </button>
 
@@ -64,7 +89,7 @@ const LoginPage = ({ onBack, onGoRegister }) => {
         </p>
 
         {submitted ? (
-          <div className="auth__success">✅ Вы вошли (демо).</div>
+          <div className="auth__success">✅ Вы вошли.</div>
         ) : (
           <form className="auth__form" onSubmit={handleSubmit} noValidate>
             <label className="auth__field">
@@ -75,6 +100,7 @@ const LoginPage = ({ onBack, onGoRegister }) => {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="you@example.com"
+                autoComplete="email"
               />
               {errors.email && <em className="auth__error">{errors.email}</em>}
             </label>
@@ -87,14 +113,15 @@ const LoginPage = ({ onBack, onGoRegister }) => {
                 value={form.password}
                 onChange={handleChange}
                 placeholder="••••••"
+                autoComplete="current-password"
               />
-              {errors.password && (
-                <em className="auth__error">{errors.password}</em>
-              )}
+              {errors.password && <em className="auth__error">{errors.password}</em>}
             </label>
 
-            <button type="submit" className="btn btn--dark auth__submit">
-              Войти
+            {errors.server && <em className="auth__error">{errors.server}</em>}
+
+            <button type="submit" className="btn btn--dark auth__submit" disabled={submitting}>
+              {submitting ? "Входим..." : "Войти"}
             </button>
           </form>
         )}

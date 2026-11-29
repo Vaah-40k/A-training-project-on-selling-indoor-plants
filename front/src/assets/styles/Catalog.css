@@ -39,7 +39,7 @@
   border-radius: 999px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: var(--transition-ui);
 }
 .catalog__filter:hover { border-color: var(--color-green); }
 .catalog__filter.is-active {
@@ -50,7 +50,7 @@
 
 .catalog__grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -58,8 +58,9 @@
   background: #fff;
   border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(30, 58, 43, 0.06);
+  box-shadow: var(--shadow-card);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  min-width: 0;
 }
 .catalog-card:hover {
   transform: translateY(-4px);
@@ -87,6 +88,7 @@
 .catalog-card__name {
   font-size: 1rem;
   margin-bottom: 2px;
+  overflow-wrap: anywhere;
 }
 .catalog-card__category {
   display: block;
@@ -119,24 +121,6 @@
   padding: 40px 0;
 }
 
-@media (max-width: 1024px) {
-  .catalog__grid { 
-    grid-template-columns: repeat(3, 1fr); 
-  }
-}
-@media (max-width: 768px) {
-  .catalog__grid { 
-    grid-template-columns: repeat(2, 1fr); 
-  }
-  .catalog__title { 
-    font-size: 1.9rem; 
-  }
-}
-@media (max-width: 480px) {
-  .catalog__grid { 
-    grid-template-columns: 1fr; 
-  }
-}
 .catalog__pagination {
   display: flex;
   justify-content: center;
@@ -156,7 +140,7 @@
   cursor: pointer;
   font: inherit;
   color: var(--color-dark, #1e3a2b);
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  transition: var(--transition-ui);
 }
 
 .catalog__page-btn:hover:not(:disabled):not(.is-active) {
@@ -179,4 +163,65 @@
   padding: 0 4px;
   color: #888;
   user-select: none;
+}
+
+@media (max-width: 1024px) {
+  .catalog__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .catalog__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .catalog__title {
+    font-size: 1.9rem;
+  }
+
+  .catalog__subtitle {
+    margin-bottom: 22px;
+  }
+
+  .catalog__filters {
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .catalog {
+    padding: 28px 0 40px;
+  }
+
+  .catalog__grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .catalog__title {
+    font-size: 1.7rem;
+  }
+
+  .catalog__filter {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+
+  .catalog-card__info {
+    padding: 13px;
+  }
+
+  .catalog__pagination {
+    gap: 5px;
+    margin-top: 24px;
+  }
+
+  .catalog__page-btn {
+    min-width: 34px;
+    height: 36px;
+    padding: 0 9px;
+  }
 }

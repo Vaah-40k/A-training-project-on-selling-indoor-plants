@@ -1,7 +1,17 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import "../assets/styles/Admin.css";
+
+const ITEMS_PER_PAGE = 10;
+
+const readResponse = async (response) => {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+};
 
 const avatarPlaceholder = (label) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -21,177 +31,323 @@ const productPlaceholder = (label) =>
     </svg>`,
   )}`;
 
-const mockAdmin = {
-  name: "Анна Админова",
-  email: "admin@greennest.com",
+const ADMIN = {
+  name: "Эльдар",
+  email: "eldarsibrimov18@gmail.com",
   role: "Администратор",
   joined: "01 января 2026",
-  avatar: avatarPlaceholder("АА"),
+  avatar: avatarPlaceholder("Э"),
 };
 
-const mockStats = [
-  { label: "Пользователи", value: "1 248", trend: "+12 за неделю" },
-  { label: "Заказы", value: "386", trend: "+24 за неделю" },
-  { label: "Выручка", value: "$12 480", trend: "+$1 120 за неделю" },
-  { label: "Товары", value: "52", trend: "3 на модерации" },
-];
-
-const mockProducts = [
-  {
-    id: 1,
-    name: "Snake Plant",
-    price: "$24.99",
-    category: "Indoor",
-    stock: 34,
-    status: "Активен",
-  },
-  {
-    id: 2,
-    name: "Peace Lily",
-    price: "$22.99",
-    category: "Indoor",
-    stock: 12,
-    status: "Активен",
-  },
-  {
-    id: 3,
-    name: "Monstera",
-    price: "$29.99",
-    category: "Indoor",
-    stock: 0,
-    status: "Нет в наличии",
-  },
-  {
-    id: 4,
-    name: "ZZ Plant",
-    price: "$26.99",
-    category: "Indoor",
-    stock: 21,
-    status: "Активен",
-  },
-  {
-    id: 5,
-    name: "Aloe Vera",
-    price: "$18.99",
-    category: "Succulents",
-    stock: 48,
-    status: "Активен",
-  },
-  {
-    id: 6,
-    name: "Lavender",
-    price: "$16.99",
-    category: "Outdoor",
-    stock: 5,
-    status: "Мало на складе",
-  },
-];
+const EMPTY_PRODUCT_FORM = {
+  type: "",
+  name: "",
+  description: "",
+  price: "",
+  light: "",
+  watering: "",
+  humidity: "",
+  temperature: "",
+};
 
 const statusClass = (status) => {
   if (status === "Доставлен" || status === "Активен") return "is-done";
-  if (
-    status === "В пути" ||
-    status === "Обрабатывается" ||
-    status === "Мало на складе"
-  )
+  if (["В пути", "Обрабатывается", "Мало на складе"].includes(status)) {
     return "is-progress";
+  }
   return "is-danger";
 };
 
+const formatPurchase = (order, usersById) => ({
+  date: order.createdAt
+    ? new Date(order.createdAt).toLocaleString("ru-RU")
+    : "Дата неизвестна",
+  id_purchases: order.id_purchases,
+  status: order.status,
+  total: order.total_sum,
+  id_user: order.id_user,
+  user: usersById.get(String(order.id_user))?.name || "Неизвестный",
+});
+
 const AdminPage = ({ onBack, ...headerProps }) => {
   const [tab, setTab] = useState("dashboard");
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [productsPage, setProductsPage] = useState(1);
+  const [usersPage, setUsersPage] = useState(1);
+
   const [dataAllPurchases, setDataAllPurchases] = useState([]);
   const [dataAllUsers, setDataAllUsers] = useState([]);
+  const [mockStats, setMockStats] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [pageError, setPageError] = useState("");
+
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [productError, setProductError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const totalOrdersPages = Math.max(1, Math.ceil(dataAllPurchases.length / ITEMS_PER_PAGE));
+  const totalProductsPages = Math.max(1, Math.ceil(products.length / ITEMS_PER_PAGE));
+  const totalUsersPages = Math.max(1, Math.ceil(dataAllUsers.length / ITEMS_PER_PAGE));
+
+  const visibleOrders = useMemo(() => {
+    const start = (ordersPage - 1) * ITEMS_PER_PAGE;
+    return dataAllPurchases.slice(start, start + ITEMS_PER_PAGE);
+  }, [dataAllPurchases, ordersPage]);
+
+  const visibleProducts = useMemo(() => {
+    const start = (productsPage - 1) * ITEMS_PER_PAGE;
+    return products.slice(start, start + ITEMS_PER_PAGE);
+  }, [products, productsPage]);
+
+  const visibleUsers = useMemo(() => {
+    const start = (usersPage - 1) * ITEMS_PER_PAGE;
+    return dataAllUsers.slice(start, start + ITEMS_PER_PAGE);
+  }, [dataAllUsers, usersPage]);
+
+  const fetchProducts = useCallback(async () => {
+    const response = await fetch("/api/show_plants");
+    const data = await readResponse(response);
+
+    if (!response.ok) {
+      throw new Error(data.message || "Не удалось получить товары");
+    }
+
+    setProducts(Array.isArray(data.plantsSendToFront) ? data.plantsSendToFront : []);
+  }, []);
 
   useEffect(() => {
-    const fetchData = async () => {
+    if (ordersPage > totalOrdersPages) setOrdersPage(totalOrdersPages);
+  }, [ordersPage, totalOrdersPages]);
+
+  useEffect(() => {
+    if (productsPage > totalProductsPages) setProductsPage(totalProductsPages);
+  }, [productsPage, totalProductsPages]);
+
+  useEffect(() => {
+    if (usersPage > totalUsersPages) setUsersPage(totalUsersPages);
+  }, [usersPage, totalUsersPages]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchAdminData = async () => {
       try {
-        const [usersResponse, purchasesResponse] = await Promise.all([
-          fetch("/api/show_all_users"),
-          fetch(`/api/show_all_purchases_user/-1`),
+        setPageError("");
+        const options = { signal: controller.signal };
+        const [usersResponse, purchasesResponse, statsResponse, plantsResponse] =
+          await Promise.all([
+            fetch("/api/show_all_users", options),
+            fetch("/api/show_all_purchases_user/-1", options),
+            fetch("/api/get_static_data_admin", options),
+            fetch("/api/show_plants", options),
+          ]);
+
+        const [usersData, purchasesData, statsData, plantsData] = await Promise.all([
+          readResponse(usersResponse),
+          readResponse(purchasesResponse),
+          readResponse(statsResponse),
+          readResponse(plantsResponse),
         ]);
 
-        const usersData = await usersResponse.json();
-        const purchasesData = await purchasesResponse.json();
+        const failedResponse = [
+          [usersResponse, usersData],
+          [purchasesResponse, purchasesData],
+          [statsResponse, statsData],
+          [plantsResponse, plantsData],
+        ].find(([response]) => !response.ok);
 
-        const formattedDataUser = usersData.allUserData.map((item) => {
-          const userOrdersCount = purchasesData.userDataOnBD.filter(
-            (order) => order.id_user === item.id_user,
-          ).length;
-          return {
-            email: item.email,
-            id_user: item.id_user,
-            joined: "12",
-            name: item.name,
-            orders: userOrdersCount,
-            role: "Покупатель",
-          };
+        if (failedResponse) {
+          throw new Error(failedResponse[1].message || "Не удалось загрузить данные админки");
+        }
+
+        const users = Array.isArray(usersData.allUserData) ? usersData.allUserData : [];
+        const purchases = Array.isArray(purchasesData.userDataOnBD)
+          ? purchasesData.userDataOnBD
+          : [];
+        const usersById = new Map(users.map((user) => [String(user.id_user), user]));
+        const orderCounts = new Map();
+
+        purchases.forEach((order) => {
+          const userKey = String(order.id_user);
+          orderCounts.set(userKey, (orderCounts.get(userKey) || 0) + 1);
         });
-        setDataAllUsers(formattedDataUser);
 
-        const formattedDataPurchases = purchasesData.userDataOnBD.map(
-          (order) => {
-            const foundUser = usersData.allUserData.find(
-              (u) => u.id_user === order.id_user,
-            );
-            const dataOfYears = new Date(order.createdAt);
-            const readable = dataOfYears.toLocaleString("ru-RU");
-
-            return {
-              date: readable || "Дата неизвестна",
-              id_purchases: order.id_purchases,
-              status: order.status,
-              total: order.total_sum,
-              id_user: order.id_user,
-              user: foundUser ? foundUser.name : "Неизвестный",
-            };
-          },
+        setDataAllUsers(
+          users.map((user) => ({
+            email: user.email,
+            id_user: user.id_user,
+            joined: "12",
+            name: user.name,
+            orders: orderCounts.get(String(user.id_user)) || 0,
+            role: "Покупатель",
+          })),
         );
 
-        setDataAllPurchases(formattedDataPurchases);
-      } catch (err) {
-        console.error("Ошибка чтения данных:", err);
+        setDataAllPurchases(purchases.map((order) => formatPurchase(order, usersById)));
+        setMockStats(Array.isArray(statsData.mockStats) ? statsData.mockStats : []);
+        setProducts(Array.isArray(plantsData.plantsSendToFront) ? plantsData.plantsSendToFront : []);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Ошибка загрузки данных администратора:", error);
+          setPageError(error.message || "Не удалось загрузить данные");
+        }
       }
     };
 
-    fetchData();
+    fetchAdminData();
+    return () => controller.abort();
   }, []);
 
-  console.log(dataAllPurchases);
-  console.log(dataAllUsers);
+  useEffect(() => {
+    if (!imagePreview) return undefined;
+    return () => URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
+
+  const openProductModal = () => {
+    setProductForm(EMPTY_PRODUCT_FORM);
+    setSelectedImage(null);
+    setImagePreview("");
+    setProductError("");
+    setIsProductModalOpen(true);
+  };
+
+  const closeProductModal = () => {
+    if (isSubmitting) return;
+    setIsProductModalOpen(false);
+    setProductForm(EMPTY_PRODUCT_FORM);
+    setSelectedImage(null);
+    setImagePreview("");
+    setProductError("");
+  };
+
+  const handleProductChange = (event) => {
+    const { name, value } = event.target;
+    setProductForm((previous) => ({ ...previous, [name]: value }));
+  };
+
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setProductError("Выберите файл изображения");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setProductError("Размер изображения не должен превышать 5 МБ");
+      event.target.value = "";
+      return;
+    }
+
+    setProductError("");
+    setSelectedImage(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const handleAddProduct = async (event) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    if (!selectedImage) {
+      setProductError("Необходимо выбрать изображение товара");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setProductError("");
+
+    try {
+      const formData = new FormData();
+      Object.entries(productForm).forEach(([key, value]) => formData.append(key, value));
+      formData.append("image", selectedImage);
+
+      const response = await fetch("/api/add_plant", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await readResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Не удалось добавить товар");
+      }
+
+      await fetchProducts();
+      setProductsPage(1);
+      setIsProductModalOpen(false);
+      setProductForm(EMPTY_PRODUCT_FORM);
+      setSelectedImage(null);
+      setImagePreview("");
+      window.alert("Товар успешно добавлен!");
+    } catch (error) {
+      console.error("Ошибка добавления товара:", error);
+      setProductError(error.message || "Ошибка добавления товара");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteProduct = async (productId, productName) => {
+    if (!window.confirm(`Вы действительно хотите удалить товар "${productName}"?`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/remove_plant/${productId}`, {
+        method: "DELETE",
+      });
+      const data = await readResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Не удалось удалить товар");
+      }
+
+      setProducts((current) => current.filter((product) => String(product.id) !== String(productId)));
+    } catch (error) {
+      console.error("Ошибка удаления товара:", error);
+      window.alert(error.message || "Ошибка удаления товара");
+    }
+  };
+
+  const tabs = [
+    ["dashboard", "Обзор"],
+    ["products", "Товары"],
+    ["orders", "Заказы"],
+    ["users", "Пользователи"],
+  ];
+
   return (
     <div className="page">
       <Header {...headerProps} />
 
       <main className="admin">
         <div className="container">
-          <button className="admin__back" onClick={onBack}>
+          <button type="button" className="admin__back" onClick={onBack}>
             ← Вернуться на главную
           </button>
 
           <div className="admin__header">
-            <img
-              className="admin__avatar"
-              src={mockAdmin.avatar}
-              alt={mockAdmin.name}
-            />
+            <img className="admin__avatar" src={ADMIN.avatar} alt={ADMIN.name} />
             <div>
-              <h1 className="admin__name">{mockAdmin.name}</h1>
+              <h1 className="admin__name">{ADMIN.name}</h1>
               <p className="admin__meta">
-                {mockAdmin.email} · {mockAdmin.role} · с {mockAdmin.joined}
+                {ADMIN.email} · {ADMIN.role} · с {ADMIN.joined}
               </p>
             </div>
-            <button className="btn btn--ghost admin__logout">Выйти</button>
+            <button type="button" className="btn btn--ghost admin__logout">
+              Выйти
+            </button>
           </div>
 
           <div className="admin__tabs">
-            {[
-              ["dashboard", "Обзор"],
-              ["products", "Товары"],
-              ["orders", "Заказы"],
-              ["users", "Пользователи"],
-            ].map(([id, label]) => (
+            {tabs.map(([id, label]) => (
               <button
+                type="button"
+                key={id}
                 id={id}
                 className={`admin__tab ${tab === id ? "is-active" : ""}`}
                 onClick={() => setTab(id)}
@@ -201,14 +357,16 @@ const AdminPage = ({ onBack, ...headerProps }) => {
             ))}
           </div>
 
+          {pageError && <p role="alert">{pageError}</p>}
+
           {tab === "dashboard" && (
             <>
               <div className="admin__stats">
-                {mockStats.map((s) => (
-                  <div className="admin-stat" id={s.label}>
-                    <span className="admin-stat__label">{s.label}</span>
-                    <strong className="admin-stat__value">{s.value}</strong>
-                    <span className="admin-stat__trend">{s.trend}</span>
+                {mockStats.map((stat, index) => (
+                  <div className="admin-stat" key={`${stat.label}-${index}`}>
+                    <span className="admin-stat__label">{stat.label}</span>
+                    <strong className="admin-stat__value">{stat.value}</strong>
+                    <span className="admin-stat__trend">+{stat.trend} за неделю</span>
                   </div>
                 ))}
               </div>
@@ -217,17 +375,13 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                 <section className="admin-card">
                   <h2 className="admin-card__title">Последние заказы</h2>
                   <div className="admin-table">
-                    {dataAllPurchases.slice(0, 4).map((o) => (
-                      <div className="admin-table__row" id={o.id_purchases}>
-                        <span className="admin-table__strong">
-                          {o.id_purchases}
-                        </span>
-                        <span>{o.user}</span>
-                        <span>{o.total}</span>
-                        <span
-                          className={`admin-badge ${statusClass(o.status)}`}
-                        >
-                          {o.status}
+                    {dataAllPurchases.slice(0, 4).map((order) => (
+                      <div className="admin-table__row" key={order.id_purchases}>
+                        <span className="admin-table__strong">{order.id_purchases}</span>
+                        <span>{order.user}</span>
+                        <span>{order.total}</span>
+                        <span className={`admin-badge ${statusClass(order.status)}`}>
+                          {order.status}
                         </span>
                       </div>
                     ))}
@@ -237,11 +391,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                 <section className="admin-card">
                   <h2 className="admin-card__title">Новые пользователи</h2>
                   <div className="admin-table">
-                    {dataAllUsers.slice(0, 4).map((u) => (
-                      <div className="admin-table__row" id={u.id_user}>
-                        <span className="admin-table__strong">{u.name}</span>
-                        <span>{u.email}</span>
-                        <span>{u.role}</span>
+                    {dataAllUsers.slice(0, 4).map((user) => (
+                      <div className="admin-table__row" key={user.id_user}>
+                        <span className="admin-table__strong">{user.name}</span>
+                        <span>{user.email}</span>
+                        <span>{user.role}</span>
                       </div>
                     ))}
                   </div>
@@ -254,26 +408,65 @@ const AdminPage = ({ onBack, ...headerProps }) => {
             <section className="admin-card">
               <div className="admin-card__head">
                 <h2 className="admin-card__title">Товары</h2>
-                <button className="btn btn--dark">Добавить товар</button>
+                <button type="button" className="btn btn--dark" onClick={openProductModal}>
+                  + Добавить товар
+                </button>
               </div>
+
               <div className="admin-table admin-table--products">
-                {mockProducts.map((p) => (
-                  <div className="admin-table__row" id={p.id}>
-                    <img
-                      className="admin-table__thumb"
-                      src={productPlaceholder(p.name.split(" ")[0])}
-                      alt={p.name}
-                    />
-                    <span className="admin-table__strong">{p.name}</span>
-                    <span>{p.category}</span>
-                    <span>{p.price}</span>
-                    <span>{p.stock} шт.</span>
-                    <span className={`admin-badge ${statusClass(p.status)}`}>
-                      {p.status}
-                    </span>
-                  </div>
-                ))}
+                {products.length ? (
+                  visibleProducts.map((product) => (
+                    <div className="admin-table__row admin-products-row" key={product.id}>
+                      <img
+                        className="admin-table__thumb"
+                        src={product.url_link || productPlaceholder(product.name?.slice(0, 3) || "IMG")}
+                        alt={product.name}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className="admin-table__strong">{product.name}</span>
+                      <span>{product.category}</span>
+                      <span>${Number(product.price).toFixed(2)}</span>
+                      <span className={`admin-badge ${statusClass("Активен")}`}>Активен</span>
+                      <button
+                        type="button"
+                        className="admin-product-delete"
+                        title="Удалить товар"
+                        aria-label={`Удалить ${product.name}`}
+                        onClick={() => handleDeleteProduct(product.id, product.name)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="admin-products-empty">Товары отсутствуют</p>
+                )}
               </div>
+
+              {products.length > ITEMS_PER_PAGE && (
+                <div className="admin-pagination">
+                  <button
+                    type="button"
+                    className="admin-pagination__btn"
+                    onClick={() => setProductsPage((current) => Math.max(1, current - 1))}
+                    disabled={productsPage === 1}
+                  >
+                    ← Назад
+                  </button>
+                  <span className="admin-pagination__info">
+                    Страница {productsPage} из {totalProductsPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="admin-pagination__btn"
+                    onClick={() => setProductsPage((current) => Math.min(totalProductsPages, current + 1))}
+                    disabled={productsPage === totalProductsPages}
+                  >
+                    Вперёд →
+                  </button>
+                </div>
+              )}
             </section>
           )}
 
@@ -281,20 +474,42 @@ const AdminPage = ({ onBack, ...headerProps }) => {
             <section className="admin-card">
               <h2 className="admin-card__title">Заказы</h2>
               <div className="admin-table admin-table--orders">
-                {dataAllPurchases.map((o) => (
-                  <div className="admin-table__row" id={o.id_purchases}>
-                    <span className="admin-table__strong">
-                      Id заказа: {o.id_purchases}
-                    </span>
-                    <span>{o.user}</span>
-                    <span>{o.date}</span>
-                    <span>{o.total}</span>
-                    <span className={`admin-badge ${statusClass(o.status)}`}>
-                      {o.status}
+                {visibleOrders.map((order) => (
+                  <div className="admin-table__row" key={order.id_purchases}>
+                    <span className="admin-table__strong">Id заказа: {order.id_purchases}</span>
+                    <span>{order.user}</span>
+                    <span>{order.date}</span>
+                    <span>{order.total}</span>
+                    <span className={`admin-badge ${statusClass(order.status)}`}>
+                      {order.status}
                     </span>
                   </div>
                 ))}
               </div>
+
+              {dataAllPurchases.length > ITEMS_PER_PAGE && (
+                <div className="admin-orders-pagination">
+                  <button
+                    type="button"
+                    className="admin-orders-pagination__btn"
+                    onClick={() => setOrdersPage((current) => Math.max(1, current - 1))}
+                    disabled={ordersPage === 1}
+                  >
+                    ← Назад
+                  </button>
+                  <span className="admin-orders-pagination__info">
+                    Страница {ordersPage} из {totalOrdersPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="admin-orders-pagination__btn"
+                    onClick={() => setOrdersPage((current) => Math.min(totalOrdersPages, current + 1))}
+                    disabled={ordersPage === totalOrdersPages}
+                  >
+                    Вперёд →
+                  </button>
+                </div>
+              )}
             </section>
           )}
 
@@ -302,20 +517,215 @@ const AdminPage = ({ onBack, ...headerProps }) => {
             <section className="admin-card">
               <h2 className="admin-card__title">Пользователи</h2>
               <div className="admin-table admin-table--users">
-                {dataAllUsers.map((u) => (
-                  <div className="admin-table__row" id={u.id_user}>
-                    <span className="admin-table__strong">{u.name}</span>
-                    <span>{u.email}</span>
-                    <span>{u.role}</span>
-                    <span>{u.orders} заказов</span>
-                    <span>{u.joined}</span>
+                {visibleUsers.map((user) => (
+                  <div className="admin-table__row" key={user.id_user}>
+                    <span className="admin-table__strong">{user.name}</span>
+                    <span>{user.email}</span>
+                    <span>{user.role}</span>
+                    <span>{user.orders} заказов</span>
+                    <span>{user.joined}</span>
                   </div>
                 ))}
               </div>
+
+              {dataAllUsers.length > ITEMS_PER_PAGE && (
+                <div className="admin-pagination">
+                  <button
+                    type="button"
+                    className="admin-pagination__btn"
+                    onClick={() => setUsersPage((current) => Math.max(1, current - 1))}
+                    disabled={usersPage === 1}
+                  >
+                    ← Назад
+                  </button>
+                  <span className="admin-pagination__info">
+                    Страница {usersPage} из {totalUsersPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="admin-pagination__btn"
+                    onClick={() => setUsersPage((current) => Math.min(totalUsersPages, current + 1))}
+                    disabled={usersPage === totalUsersPages}
+                  >
+                    Вперёд →
+                  </button>
+                </div>
+              )}
             </section>
           )}
         </div>
       </main>
+
+      {isProductModalOpen && (
+        <div
+          className="admin-product-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeProductModal();
+          }}
+        >
+          <div className="admin-product-modal">
+            <div className="admin-product-modal__head">
+              <h2>Добавление товара</h2>
+              <button
+                type="button"
+                className="admin-product-modal__close"
+                onClick={closeProductModal}
+                disabled={isSubmitting}
+                aria-label="Закрыть"
+              >
+                ×
+              </button>
+            </div>
+
+            <form className="admin-product-form" onSubmit={handleAddProduct}>
+              <label className="admin-product-field">
+                <span>Название товара</span>
+                <input
+                  type="text"
+                  name="name"
+                  maxLength="50"
+                  value={productForm.name}
+                  onChange={handleProductChange}
+                  placeholder="Например, Монстера"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field">
+                <span>Категория</span>
+                <input
+                  type="text"
+                  name="type"
+                  maxLength="80"
+                  value={productForm.type}
+                  onChange={handleProductChange}
+                  placeholder="Введите категорию товара"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field">
+                <span>Цена ($)</span>
+                <input
+                  type="number"
+                  name="price"
+                  min="0.01"
+                  step="0.01"
+                  value={productForm.price}
+                  onChange={handleProductChange}
+                  placeholder="25.99"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field admin-product-field--full">
+                <span>Описание</span>
+                <textarea
+                  name="description"
+                  value={productForm.description}
+                  onChange={handleProductChange}
+                  placeholder="Описание растения..."
+                  rows="3"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field">
+                <span>Освещение</span>
+                <input
+                  type="text"
+                  name="light"
+                  maxLength="100"
+                  value={productForm.light}
+                  onChange={handleProductChange}
+                  placeholder="Яркий рассеянный свет"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field">
+                <span>Полив</span>
+                <input
+                  type="text"
+                  name="watering"
+                  maxLength="100"
+                  value={productForm.watering}
+                  onChange={handleProductChange}
+                  placeholder="1 раз в неделю"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field">
+                <span>Влажность</span>
+                <input
+                  type="text"
+                  name="humidity"
+                  maxLength="50"
+                  value={productForm.humidity}
+                  onChange={handleProductChange}
+                  placeholder="Средняя"
+                  required
+                />
+              </label>
+
+              <label className="admin-product-field">
+                <span>Температура</span>
+                <input
+                  type="text"
+                  name="temperature"
+                  maxLength="50"
+                  value={productForm.temperature}
+                  onChange={handleProductChange}
+                  placeholder="+18...+25 °C"
+                  required
+                />
+              </label>
+
+              <div className="admin-product-field admin-product-field--full">
+                <span>Изображение товара</span>
+                <label className="admin-product-image">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                    required
+                  />
+                  <span>
+                    {selectedImage
+                      ? selectedImage.name
+                      : "Нажмите, чтобы выбрать изображение"}
+                  </span>
+                </label>
+                {imagePreview && (
+                  <img
+                    className="admin-product-preview"
+                    src={imagePreview}
+                    alt="Предварительный просмотр"
+                  />
+                )}
+                <small>JPG, PNG или WEBP. Максимум 5 МБ.</small>
+              </div>
+
+              {productError && <p className="admin-product-error">{productError}</p>}
+
+              <div className="admin-product-form__actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={closeProductModal}
+                  disabled={isSubmitting}
+                >
+                  Отмена
+                </button>
+                <button type="submit" className="btn btn--dark" disabled={isSubmitting}>
+                  {isSubmitting ? "Сохранение..." : "Добавить товар"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

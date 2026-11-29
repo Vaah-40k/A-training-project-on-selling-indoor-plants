@@ -3,7 +3,7 @@ import { jwtDecode } from "jwt-decode";
 import { useCart } from "../context/CartContext";
 import "../assets/styles/Auth.css";
 
-const initialForm = {
+const INITIAL_FORM = {
   name: "",
   email: "",
   phone: "",
@@ -11,71 +11,88 @@ const initialForm = {
   confirm: "",
 };
 
-async function readResponse(response) {
+const readResponse = async (response) => {
   try {
     return await response.json();
   } catch {
     return {};
   }
-}
+};
 
 const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
   const { items, clearCart } = useCart();
-
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-
-    setForm((prevForm) => ({
-      ...prevForm,
-      [name]: value,
-    }));
-
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      [name]: "",
-      server: "",
-    }));
+    setForm((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "", server: "" }));
   };
 
   const validateForm = () => {
     const nextErrors = {};
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const phone = form.phone.trim();
 
-    if (!form.name.trim()) {
-      nextErrors.name = "Введите имя";
-    }
-
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+    if (!name) nextErrors.name = "Введите имя";
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
       nextErrors.email = "Введите корректную электронную почту";
     }
-
-    if (!form.phone.trim()) {
-      nextErrors.phone = "Введите номер телефона";
-    }
-
+    if (!phone) nextErrors.phone = "Введите номер телефона";
     if (form.password.length < 6) {
       nextErrors.password = "Пароль должен содержать не менее 6 символов";
     }
-
     if (form.confirm !== form.password) {
       nextErrors.confirm = "Пароли не совпадают";
     }
 
     setErrors(nextErrors);
-
     return Object.keys(nextErrors).length === 0;
+  };
+
+  const transferGuestCart = async (token) => {
+    if (items.length === 0) return;
+
+    const tokenPayload = jwtDecode(token);
+    const userId = tokenPayload?.id_user ?? tokenPayload?.id;
+
+    if (userId == null) {
+      throw new Error(
+        "Регистрация прошла, но в токене не найден ID пользователя. Корзина пока не перенесена.",
+      );
+    }
+
+    for (const item of items) {
+      const response = await fetch("/api/update_user_basket", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id_user: userId,
+          id_plant: item.id,
+          delta: item.qty,
+        }),
+      });
+      const data = await readResponse(response);
+
+      if (
+        !response.ok ||
+        data.isValidation === false ||
+        data.success === false
+      ) {
+        throw new Error(
+          data.message || `Не удалось перенести товар «${item.name}» в аккаунт`,
+        );
+      }
+    }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    if (submitting || !validateForm()) {
-      return;
-    }
+    if (submitting || !validateForm()) return;
 
     setSubmitting(true);
     setErrors({});
@@ -83,9 +100,7 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
     try {
       const response = await fetch("/api/regisration_user", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: form.name.trim(),
           email: form.email.trim(),
@@ -94,74 +109,31 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
           repeat_password: form.confirm,
         }),
       });
-
       const data = await readResponse(response);
 
-      if (!response.ok || data.isValidation !== true || !data.token) {
+      if (!response.ok || !data.isValidation || !data.token) {
+        const validationMessage = Array.isArray(data.error)
+          ? data.error.join("; ")
+          : data.message || data.error;
         throw new Error(
-          data.message || "Не удалось зарегистрировать пользователя",
+          validationMessage || "Не удалось зарегистрировать пользователя",
         );
       }
 
-      // Получаем ID созданного пользователя из JWT.
-      const tokenPayload = jwtDecode(data.token);
-      const id_user = tokenPayload?.id_user ?? tokenPayload?.id;
+      // Сначала переносим гостевую корзину. Токен и локальную корзину
+      // сохраняем только после успешного переноса всех товаров.
+      await transferGuestCart(data.token);
 
-      // Сохраняем товары гостевой корзины перед переносом.
-      const guestItems = [...items];
-
-      if (
-        guestItems.length > 0 &&
-        (id_user === undefined || id_user === null)
-      ) {
-        throw new Error(
-          "Регистрация прошла, но в токене не найден ID пользователя. Корзина пока не перенесена.",
-        );
-      }
-
-      // Переносим каждый товар в серверную корзину пользователя.
-      for (const item of guestItems) {
-        const basketResponse = await fetch("/api/update_user_basket", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            id_user,
-            id_plant: item.id,
-            delta: item.qty,
-          }),
-        });
-
-        const basketData = await readResponse(basketResponse);
-
-        if (
-          !basketResponse.ok ||
-          basketData.isValidation === false ||
-          basketData.success === false
-        ) {
-          throw new Error(
-            basketData.message ||
-              `Не удалось перенести товар «${item.name}» в аккаунт`,
-          );
-        }
-      }
-
-      // Сохраняем токен и очищаем гостевую корзину
-      // только после успешного переноса всех товаров.
       localStorage.setItem("JWTtoken", data.token);
       localStorage.removeItem("guestCart");
       clearCart();
 
       setSubmitted(true);
-
-      // Возвращаем пользователя на страницу корзины.
       onRegistrationSuccess?.();
     } catch (error) {
       console.error("Ошибка регистрации:", error);
-
-      setErrors((prevErrors) => ({
-        ...prevErrors,
+      setErrors((previous) => ({
+        ...previous,
         server: error.message || "Произошла ошибка при регистрации",
       }));
     } finally {
@@ -177,7 +149,6 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
         </button>
 
         <h1 className="auth__title">Регистрация</h1>
-
         <p className="auth__subtitle">
           Присоединяйтесь к GreenNest и привнесите природу домой.
         </p>
@@ -190,7 +161,6 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
           <form className="auth__form" onSubmit={handleSubmit} noValidate>
             <label className="auth__field">
               <span>Имя</span>
-
               <input
                 type="text"
                 name="name"
@@ -199,13 +169,11 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
                 placeholder="Иван Зелёный"
                 autoComplete="name"
               />
-
               {errors.name && <em className="auth__error">{errors.name}</em>}
             </label>
 
             <label className="auth__field">
               <span>Email</span>
-
               <input
                 type="email"
                 name="email"
@@ -214,13 +182,11 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
                 placeholder="you@example.com"
                 autoComplete="email"
               />
-
               {errors.email && <em className="auth__error">{errors.email}</em>}
             </label>
 
             <label className="auth__field">
               <span>Phone</span>
-
               <input
                 type="tel"
                 name="phone"
@@ -229,13 +195,11 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
                 placeholder="+7999-999-99-99"
                 autoComplete="tel"
               />
-
               {errors.phone && <em className="auth__error">{errors.phone}</em>}
             </label>
 
             <label className="auth__field">
               <span>Пароль</span>
-
               <input
                 type="password"
                 name="password"
@@ -244,7 +208,6 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
                 placeholder="••••••"
                 autoComplete="new-password"
               />
-
               {errors.password && (
                 <em className="auth__error">{errors.password}</em>
               )}
@@ -252,7 +215,6 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
 
             <label className="auth__field">
               <span>Повторите пароль</span>
-
               <input
                 type="password"
                 name="confirm"
@@ -261,7 +223,6 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
                 placeholder="••••••"
                 autoComplete="new-password"
               />
-
               {errors.confirm && (
                 <em className="auth__error">{errors.confirm}</em>
               )}

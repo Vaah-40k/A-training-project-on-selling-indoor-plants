@@ -1,5 +1,6 @@
 .auth {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,6 +56,7 @@
   color: var(--color-green);
 }
 .auth__field input {
+  width: 100%;
   padding: 12px 14px;
   border: 1px solid #dfe6dc;
   border-radius: 10px;
@@ -105,4 +107,30 @@
   padding: 0;
   font-size: 0.88rem;
   text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .auth {
+    padding: 24px 14px;
+    align-items: flex-start;
+  }
+
+  .auth__card {
+    padding: 24px 20px;
+    margin: auto 0;
+  }
+
+  .auth__title {
+    font-size: 1.55rem;
+  }
+
+  .auth__subtitle {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .auth__card {
+    padding: 20px 16px;
+  }
 }

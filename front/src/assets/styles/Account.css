@@ -22,7 +22,7 @@
   background: #fff;
   border-radius: var(--radius);
   padding: 24px;
-  box-shadow: 0 4px 16px rgba(30, 58, 43, 0.06);
+  box-shadow: var(--shadow-card);
   margin-bottom: 24px;
 }
 
@@ -58,10 +58,7 @@
   border-radius: 999px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    border-color 0.2s;
+  transition: var(--transition-ui);
 }
 .account__tab:hover {
   border-color: var(--color-green);
@@ -79,7 +76,8 @@
   align-items: start;
 }
 
-.account__purchases {
+.account__purchases,
+.account__orders {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -92,30 +90,26 @@
   background: #fff;
   border-radius: var(--radius);
   padding: 22px;
-  box-shadow: 0 4px 16px rgba(30, 58, 43, 0.06);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .account-card__title {
   font-size: 1.1rem;
   margin-bottom: 16px;
 }
-.account-card__row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.9rem;
-  color: #555;
-  padding: 5% 0;
-  border-bottom: 1px solid #eee;
-
-}
+.account-card__row,
 .account-card__row_t {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   font-size: 0.9rem;
   color: #555;
   padding: 5% 0;
   border-bottom: 1px solid #eee;
+}
+.account-card__row_t {
   padding-bottom: 35%;
 }
 .account-card__row strong {
@@ -134,21 +128,21 @@
 }
 
 .account__orders {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  min-width: 0;
 }
 
 .order {
   background: #fff;
   border-radius: var(--radius);
   padding: 20px;
-  box-shadow: 0 4px 16px rgba(30, 58, 43, 0.06);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
 }
 .order__head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 12px;
 }
 .order__id {
@@ -164,6 +158,7 @@
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
+  flex-shrink: 0;
 }
 .order__status.is-done {
   background: var(--color-light-green);
@@ -177,11 +172,13 @@
   font-size: 0.9rem;
   color: #555;
   margin-bottom: 14px;
+  overflow-wrap: anywhere;
 }
 .order__foot {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   font-size: 0.9rem;
   color: var(--color-dark);
   font-weight: 600;
@@ -191,26 +188,6 @@
   text-align: center;
   color: #777;
   padding: 40px 0;
-}
-
-@media (max-width: 900px) {
-  .account__grid {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 600px) {
-  .account__header {
-    flex-wrap: wrap;
-  }
-  .account__logout {
-    margin-left: 0;
-  }
-}
-
-@media (max-width: 900px) {
-  .account__grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .account-card__input {
@@ -223,6 +200,7 @@
   color: inherit;
   background: #fff;
   outline: none;
+  margin-left: 5%;
 }
 
 .account-card__input:focus {
@@ -258,10 +236,7 @@
   border-radius: 999px;
   cursor: pointer;
   font-size: 0.85rem;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    border-color 0.2s;
+  transition: var(--transition-ui);
 }
 
 .pagination__btn:hover:not(:disabled) {
@@ -278,6 +253,95 @@
   font-size: 0.85rem;
   color: #666;
 }
-.account-card__input{
-  margin-left: 5%;
+
+@media (max-width: 900px) {
+  .account__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .account {
+    padding: 28px 0 40px;
+  }
+
+  .account__header {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .account__avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .account__name {
+    font-size: 1.35rem;
+  }
+
+  .account__meta {
+    overflow-wrap: anywhere;
+  }
+
+  .account__logout {
+    margin-left: 0;
+  }
+
+  .account__tabs {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .account__tab {
+    padding: 9px 16px;
+  }
+
+  .account-card,
+  .order {
+    padding: 16px;
+  }
+
+  .account-card__row,
+  .account-card__row_t {
+    gap: 8px;
+    padding: 14px 0;
+    padding-bottom: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .account-card__input {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .account-card__actions {
+    flex-wrap: wrap;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .account__header {
+    padding: 14px;
+  }
+
+  .account__name {
+    font-size: 1.2rem;
+  }
+
+  .order__head,
+  .order__foot {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .account-card__actions .btn {
+    flex-basis: 100%;
+  }
 }

@@ -1,43 +1,76 @@
-.footer { 
-    margin-top: 60px; 
-    background: var(--color-dark); 
-    color: #fff; 
-    padding: 30px 0; 
+.footer {
+  margin-top: 60px;
+  background: var(--color-dark);
+  color: #fff;
+  padding: 30px 0;
 }
-.footer__advantages { 
-    display: grid; 
-    grid-template-columns: repeat(3, 1fr); 
-    gap: 20px; 
-    padding-bottom: 25px; 
-    border-bottom: 1px solid rgba(255,255,255,0.15); 
+.footer__advantages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
 }
-.advantage { 
-    display: flex; 
-    align-items: center; 
-    gap: 12px; 
+.advantage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
-.advantage img { 
-    width: 28px; 
+.advantage img {
+  width: 28px;
+  flex-shrink: 0;
 }
-.advantage strong { 
-    display: block; 
-    font-size: 0.95rem; 
+.advantage strong {
+  display: block;
+  font-size: 0.95rem;
 }
-.advantage span { 
-    font-size: 0.8rem; 
-    opacity: 0.7; 
+.advantage span {
+  font-size: 0.8rem;
+  opacity: 0.7;
 }
-.footer__bottom { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    padding-top: 20px; 
-    font-size: 0.85rem; 
+.footer__bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding-top: 20px;
+  font-size: 0.85rem;
 }
-.footer__social { 
-    display: flex; 
-    gap: 12px; 
+.footer__social {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
 }
-.footer__social img { 
-    width: 20px; 
+.footer__social img {
+  width: 20px;
+}
+
+@media (max-width: 768px) {
+  .footer {
+    margin-top: 40px;
+  }
+
+  .footer__advantages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .footer {
+    padding: 24px 0;
+  }
+
+  .footer__advantages {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-bottom: 20px;
+  }
+
+  .footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
 }

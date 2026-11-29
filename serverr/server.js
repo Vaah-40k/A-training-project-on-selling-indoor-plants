@@ -1,5 +1,5 @@
 const express = require("express");
-const PORT = 40000;
+const PORT = process.env.PORT || 40000;
 const app = express();
 
 const path = require("path");

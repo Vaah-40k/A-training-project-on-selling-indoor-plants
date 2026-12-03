@@ -360,9 +360,15 @@ app.get("/api/show_all_purchases_user/:id", async (req, res) => {
     }
 
     for (let index = 0; index < userDataOnBD.length; index++) {
-      userDataOnBD[index].plants_data = JSON.parse(
-        userDataOnBD[index].plants_data,
-      );
+      const plantsData = userDataOnBD[index].plants_data;
+
+      if (typeof plantsData === "string") {
+        userDataOnBD[index].plants_data = JSON.parse(plantsData);
+      } else if (plantsData && typeof plantsData === "object") {
+        userDataOnBD[index].plants_data = plantsData;
+      } else {
+        userDataOnBD[index].plants_data = [];
+      }
     }
     res.status(200).json({ userDataOnBD });
   } catch (err) {
@@ -660,7 +666,10 @@ app.get("/api/get_static_data_admin", async (req, res) => {
     function revenueСalculation(dataRevenue) {
       const quantityRevenue = dataRevenue.reduce((accumulator, item) => {
         if (item.status == "Доставлен") {
-          const dataPlant = JSON.parse(item.plants_data);
+          const dataPlant =
+            typeof item.plants_data === "string"
+              ? JSON.parse(item.plants_data)
+              : item.plants_data;
           accumulator += dataPlant[0].price * dataPlant[0].qty;
         }
         return accumulator;

@@ -12,8 +12,12 @@
 }
 
 @keyframes modalFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .modal__content {
@@ -30,8 +34,14 @@
 }
 
 @keyframes modalPop {
-  from { transform: translateY(20px) scale(0.98); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  from {
+    transform: translateY(20px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 .modal__close {
@@ -52,7 +62,9 @@
   transition: background 0.2s;
   z-index: 2;
 }
-.modal__close:hover { background: rgba(0, 0, 0, 0.12); }
+.modal__close:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
 
 .modal__body {
   display: grid;
@@ -128,7 +140,9 @@
   color: #444;
   overflow-wrap: anywhere;
 }
-.modal__care-list strong { color: var(--color-dark); }
+.modal__care-list strong {
+  color: var(--color-dark);
+}
 
 .modal__add {
   justify-content: center;
@@ -195,4 +209,95 @@
     top: 10px;
     right: 10px;
   }
+}
+
+.modal__actions {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal__edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #333;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.modal__edit:hover,
+.modal__edit--active {
+  background: #e9eee7;
+  color: #52734d;
+}
+
+.modal__field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: #555;
+}
+
+.modal__field-label input,
+.modal__field-label textarea,
+.modal__care-list input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 7px;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  outline: none;
+}
+
+.modal__field-label input:focus,
+.modal__field-label textarea:focus,
+.modal__care-list input:focus {
+  border-color: #718b69;
+}
+
+.modal__field-label textarea {
+  resize: vertical;
+}
+
+.modal__image-edit {
+  width: 100%;
+}
+
+.modal__image-edit img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+  margin-bottom: 15px;
+}
+
+.modal__care-list li {
+  margin-bottom: 12px;
+}
+
+.modal__care-list input {
+  display: block;
+  margin-top: 6px;
+}
+
+.modal__add:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }

@@ -10,7 +10,7 @@ const multer = require("multer");
 const {
   CountObject7DaysAgo,
 } = require("../front/src/utils/CountObject7DaysAgo");
-const { Op, Sequelize } = require("sequelize");
+const { Op, Sequelize, where } = require("sequelize");
 require("dotenv").config();
 
 const {
@@ -29,113 +29,115 @@ const {
 
 // КОД ДЛЯ ХРАНЕНИЯ КАРТИНОК
 
-// Папка для изображений товаров
+let uploadProductImage, getCategoryFolderName, uploadsDir, allowedImageTypes;
 
-// Папка для изображений товаров
-const uploadsDir = path.join(__dirname, "uploads");
+const multerFunction = () => {
+  // Папка для изображений товаров
+  uploadsDir = path.join(__dirname, "uploads");
 
-fs.mkdirSync(uploadsDir, { recursive: true });
+  fs.mkdirSync(uploadsDir, { recursive: true });
 
-// Разрешённые форматы изображений
-const allowedImageTypes = {
-  "image/jpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-};
+  // Разрешённые форматы изображений
+  allowedImageTypes = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+  };
+  // Multer сохраняет файл в оперативную память.
+  // На диск мы запишем его уже после определения категории.
+  const upload = multer({
+    storage: multer.memoryStorage(),
 
-// Multer сохраняет файл в оперативную память.
-// На диск мы запишем его уже после определения категории.
-const upload = multer({
-  storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024,
+    },
 
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-  },
+    fileFilter: (req, file, cb) => {
+      if (!allowedImageTypes[file.mimetype]) {
+        return cb(new Error("Разрешены только изображения JPG, PNG и WEBP"));
+      }
 
-  fileFilter: (req, file, cb) => {
-    if (!allowedImageTypes[file.mimetype]) {
-      return cb(new Error("Разрешены только изображения JPG, PNG и WEBP"));
-    }
-
-    cb(null, true);
-  },
-});
-
-// Обработка ошибок загрузки
-const uploadProductImage = (req, res, next) => {
-  upload.single("image")(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({
-        message: err.message,
-      });
-    }
-
-    next();
-  });
-};
-
-// Транслитерация русских букв для названий папок
-const transliterationMap = {
-  а: "a",
-  б: "b",
-  в: "v",
-  г: "g",
-  д: "d",
-  е: "e",
-  ё: "yo",
-  ж: "zh",
-  з: "z",
-  и: "i",
-  й: "y",
-  к: "k",
-  л: "l",
-  м: "m",
-  н: "n",
-  о: "o",
-  п: "p",
-  р: "r",
-  с: "s",
-  т: "t",
-  у: "u",
-  ф: "f",
-  х: "kh",
-  ц: "ts",
-  ч: "ch",
-  ш: "sh",
-  щ: "shch",
-  ъ: "",
-  ы: "y",
-  ь: "",
-  э: "e",
-  ю: "yu",
-  я: "ya",
-};
-
-// Формирование безопасного имени папки по категории
-const getCategoryFolderName = (category) => {
-  const normalized = category.trim().toLowerCase().normalize("NFC");
-
-  const transliterated = normalized.replace(/[а-яё]/g, (char) => {
-    return transliterationMap[char] || "";
+      cb(null, true);
+    },
   });
 
-  const slug = transliterated
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+  // Обработка ошибок загрузки
+  uploadProductImage = (req, res, next) => {
+    upload.single("image")(req, res, (err) => {
+      if (err) {
+        return res.status(400).json({
+          message: err.message,
+        });
+      }
 
-  // Хеш предотвращает совпадение имён разных категорий
-  const hash = crypto
-    .createHash("sha1")
-    .update(normalized)
-    .digest("hex")
-    .slice(0, 8);
+      next();
+    });
+  };
 
-  return `${slug || "category"}-${hash}`;
+  // Транслитерация русских букв для названий папок
+  const transliterationMap = {
+    а: "a",
+    б: "b",
+    в: "v",
+    г: "g",
+    д: "d",
+    е: "e",
+    ё: "yo",
+    ж: "zh",
+    з: "z",
+    и: "i",
+    й: "y",
+    к: "k",
+    л: "l",
+    м: "m",
+    н: "n",
+    о: "o",
+    п: "p",
+    р: "r",
+    с: "s",
+    т: "t",
+    у: "u",
+    ф: "f",
+    х: "kh",
+    ц: "ts",
+    ч: "ch",
+    ш: "sh",
+    щ: "shch",
+    ъ: "",
+    ы: "y",
+    ь: "",
+    э: "e",
+    ю: "yu",
+    я: "ya",
+  };
+
+  // Формирование безопасного имени папки по категории
+  getCategoryFolderName = (category) => {
+    const normalized = category.trim().toLowerCase().normalize("NFC");
+
+    const transliterated = normalized.replace(/[а-яё]/g, (char) => {
+      return transliterationMap[char] || "";
+    });
+
+    const slug = transliterated
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40);
+
+    // Хеш предотвращает совпадение имён разных категорий
+    const hash = crypto
+      .createHash("sha1")
+      .update(normalized)
+      .digest("hex")
+      .slice(0, 8);
+
+    return `${slug || "category"}-${hash}`;
+  };
+
+  // Раздача изображений через HTTP
+  app.use("/uploads", express.static(uploadsDir));
 };
-
-// Раздача изображений через HTTP
-app.use("/uploads", express.static(uploadsDir));
+multerFunction();
 
 app.use(express.json());
 
@@ -167,7 +169,13 @@ app.post("/api/regisration_user", async (req, res) => {
     const hash = await bcrypt.hash(req.body.password, 12);
     user.password = hash;
     await user.save();
-    const token = createJWT(user.id_user, user.email, user.name, user.phone);
+    const payload = {
+      id_user: user.id_user,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+    };
+    const token = createJWT(payload);
     console.log("Создан новый пользователь");
     res.status(200).json({ isValidation: true, token });
   } catch (err) {
@@ -194,7 +202,13 @@ app.post("/api/autarization", async (req, res) => {
   if (user) {
     const isPassword = await bcrypt.compare(req.body.password, user.password);
     if (isPassword) {
-      token = createJWT(user.id_user, user.email, user.name, user.phone);
+      const payload = {
+        id_user: user.id_user,
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+      };
+      token = createJWT(payload);
     } else {
       res.status(404).json({
         isValidation: false,
@@ -202,6 +216,13 @@ app.post("/api/autarization", async (req, res) => {
       });
     }
   } else {
+    // const administrator = await administratorModels.findOnde({
+    //   where: {
+    //     email: req.body.email,
+    //   },
+    // });
+    // token = createJWT(user.id_admin, user.email, user.name, user.phone)
+
     res.status(404).json({
       isValidation: false,
       message: "Пользователя с такой почтой - нет",
@@ -620,6 +641,44 @@ app.delete("/api/remove_plant/:id", async (req, res) => {
   }
 });
 
+app.get("/api/most_popular_plants", async (req, res) => {
+  try {
+    const purchasesAllData = await purchasesModules.findAll({
+      raw: true,
+    });
+    const plants_data_id = purchasesAllData.map((purchasses) => {
+      if (typeof purchasses.plants_data === "string") {
+        return JSON.parse(purchasses.plants_data)[0].id;
+      } else if (typeof purchasses.plants_data === "object") {
+        return purchasses.plants_data[0].id;
+      }
+    });
+
+    const counts = plants_data_id.reduce((acc, number) => {
+      acc[number] = (acc[number] || 0) + 1;
+      return acc;
+    }, {});
+    const top4 = Object.entries(counts)
+      .map(([num, count]) => ({ id: Number(num), count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4);
+    let bestsellers = [];
+    for (let index = 0; index < top4.length; index++) {
+      const bestseller = await plugs.findOne({
+        where: {
+          id_plant: top4[index].id,
+        },
+        raw: true,
+      });
+      bestsellers.push(bestseller);
+    }
+    res.status(200).json({ bestsellers });
+  } catch (err) {
+    console.log("Произошла внутрянее ошибка сервера", err);
+    res.status(500).json({ message: "Произошла внутрянее ошибка сервера" });
+  }
+});
+
 app.post("/api/remove_plant_in_basket", async (req, res) => {
   try {
     const { id_user, id_plant } = req.body;
@@ -715,4 +774,5 @@ app.get("/api/get_static_data_admin", async (req, res) => {
     });
   }
 });
+
 app.listen(PORT, () => console.log(`Сервер запущен на порту - ${PORT}`));

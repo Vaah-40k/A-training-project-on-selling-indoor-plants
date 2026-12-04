@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "../assets/styles/BestSellers.css";
 import { useCart } from "../context/CartContext";
 import ProductModal from "../components/ProductModal";
@@ -83,6 +83,18 @@ const BestSellers = () => {
   const { addToCart } = useCart();
   const [payloadUserData] = useState(() => jwtDecoded());
   const [selected, setSelected] = useState(null);
+  const [bestseller, setBestseller] = useState([]);
+
+  useEffect(() => {
+    const fetchRequest = async () => {
+      const respone = await fetch("/api/most_popular_plants");
+      const data = await respone.json();
+
+      console.log(data);
+      setBestseller(data.bestsellers);
+    };
+    fetchRequest();
+  }, []);
 
   const handleAdd = (product) => {
     addToCart(product, payloadUserData.id);
@@ -94,7 +106,7 @@ const BestSellers = () => {
       <div className="container">
         <h2 className="section-title">Наши бестселлеры</h2>
         <div className="best__grid">
-          {products.map((p) => (
+          {bestseller.map((p) => (
             <article
               className="product"
               id={p.id}
@@ -103,7 +115,7 @@ const BestSellers = () => {
               style={{ cursor: "pointer" }}
             >
               <div className="product__img">
-                <img src={p.img} alt={p.name} />
+                <img src={p.url_link} alt={p.name} />
               </div>
               <div className="product__info">
                 <div>

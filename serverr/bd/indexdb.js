@@ -26,6 +26,7 @@ const userModules = require("./modules/user")(sequelize);
 const plugs = require("./modules/plugs")(sequelize);
 const basket = require("./modules/basket")(sequelize);
 const purchasesModules = require("./modules/purchases")(sequelize);
+const administratorModels = require("./modules/administrator")(sequelize);
 
 basket.belongsTo(plugs, { foreignKey: "id_plant" });
 
@@ -35,4 +36,5 @@ module.exports = {
   plugs,
   basket,
   purchasesModules,
+  administratorModels,
 };

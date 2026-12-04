@@ -88,9 +88,18 @@ const AdminPage = ({ onBack, ...headerProps }) => {
   const [productError, setProductError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const totalOrdersPages = Math.max(1, Math.ceil(dataAllPurchases.length / ITEMS_PER_PAGE));
-  const totalProductsPages = Math.max(1, Math.ceil(products.length / ITEMS_PER_PAGE));
-  const totalUsersPages = Math.max(1, Math.ceil(dataAllUsers.length / ITEMS_PER_PAGE));
+  const totalOrdersPages = Math.max(
+    1,
+    Math.ceil(dataAllPurchases.length / ITEMS_PER_PAGE),
+  );
+  const totalProductsPages = Math.max(
+    1,
+    Math.ceil(products.length / ITEMS_PER_PAGE),
+  );
+  const totalUsersPages = Math.max(
+    1,
+    Math.ceil(dataAllUsers.length / ITEMS_PER_PAGE),
+  );
 
   const visibleOrders = useMemo(() => {
     const start = (ordersPage - 1) * ITEMS_PER_PAGE;
@@ -115,7 +124,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
       throw new Error(data.message || "Не удалось получить товары");
     }
 
-    setProducts(Array.isArray(data.plantsSendToFront) ? data.plantsSendToFront : []);
+    setProducts(
+      Array.isArray(data.plantsSendToFront) ? data.plantsSendToFront : [],
+    );
   }, []);
 
   useEffect(() => {
@@ -137,20 +148,25 @@ const AdminPage = ({ onBack, ...headerProps }) => {
       try {
         setPageError("");
         const options = { signal: controller.signal };
-        const [usersResponse, purchasesResponse, statsResponse, plantsResponse] =
-          await Promise.all([
-            fetch("/api/show_all_users", options),
-            fetch("/api/show_all_purchases_user/-1", options),
-            fetch("/api/get_static_data_admin", options),
-            fetch("/api/show_plants", options),
-          ]);
-
-        const [usersData, purchasesData, statsData, plantsData] = await Promise.all([
-          readResponse(usersResponse),
-          readResponse(purchasesResponse),
-          readResponse(statsResponse),
-          readResponse(plantsResponse),
+        const [
+          usersResponse,
+          purchasesResponse,
+          statsResponse,
+          plantsResponse,
+        ] = await Promise.all([
+          fetch("/api/show_all_users", options),
+          fetch("/api/show_all_purchases_user/-1", options),
+          fetch("/api/get_static_data_admin", options),
+          fetch("/api/show_plants", options),
         ]);
+
+        const [usersData, purchasesData, statsData, plantsData] =
+          await Promise.all([
+            readResponse(usersResponse),
+            readResponse(purchasesResponse),
+            readResponse(statsResponse),
+            readResponse(plantsResponse),
+          ]);
 
         const failedResponse = [
           [usersResponse, usersData],
@@ -160,14 +176,20 @@ const AdminPage = ({ onBack, ...headerProps }) => {
         ].find(([response]) => !response.ok);
 
         if (failedResponse) {
-          throw new Error(failedResponse[1].message || "Не удалось загрузить данные админки");
+          throw new Error(
+            failedResponse[1].message || "Не удалось загрузить данные админки",
+          );
         }
 
-        const users = Array.isArray(usersData.allUserData) ? usersData.allUserData : [];
+        const users = Array.isArray(usersData.allUserData)
+          ? usersData.allUserData
+          : [];
         const purchases = Array.isArray(purchasesData.userDataOnBD)
           ? purchasesData.userDataOnBD
           : [];
-        const usersById = new Map(users.map((user) => [String(user.id_user), user]));
+        const usersById = new Map(
+          users.map((user) => [String(user.id_user), user]),
+        );
         const orderCounts = new Map();
 
         purchases.forEach((order) => {
@@ -186,9 +208,17 @@ const AdminPage = ({ onBack, ...headerProps }) => {
           })),
         );
 
-        setDataAllPurchases(purchases.map((order) => formatPurchase(order, usersById)));
-        setMockStats(Array.isArray(statsData.mockStats) ? statsData.mockStats : []);
-        setProducts(Array.isArray(plantsData.plantsSendToFront) ? plantsData.plantsSendToFront : []);
+        setDataAllPurchases(
+          purchases.map((order) => formatPurchase(order, usersById)),
+        );
+        setMockStats(
+          Array.isArray(statsData.mockStats) ? statsData.mockStats : [],
+        );
+        setProducts(
+          Array.isArray(plantsData.plantsSendToFront)
+            ? plantsData.plantsSendToFront
+            : [],
+        );
       } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Ошибка загрузки данных администратора:", error);
@@ -263,7 +293,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
 
     try {
       const formData = new FormData();
-      Object.entries(productForm).forEach(([key, value]) => formData.append(key, value));
+      Object.entries(productForm).forEach(([key, value]) =>
+        formData.append(key, value),
+      );
       formData.append("image", selectedImage);
 
       const response = await fetch("/api/add_plant", {
@@ -292,7 +324,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
   };
 
   const handleDeleteProduct = async (productId, productName) => {
-    if (!window.confirm(`Вы действительно хотите удалить товар "${productName}"?`)) {
+    if (
+      !window.confirm(`Вы действительно хотите удалить товар "${productName}"?`)
+    ) {
       return;
     }
 
@@ -306,7 +340,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
         throw new Error(data.message || "Не удалось удалить товар");
       }
 
-      setProducts((current) => current.filter((product) => String(product.id) !== String(productId)));
+      setProducts((current) =>
+        current.filter((product) => String(product.id) !== String(productId)),
+      );
     } catch (error) {
       console.error("Ошибка удаления товара:", error);
       window.alert(error.message || "Ошибка удаления товара");
@@ -331,7 +367,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
           </button>
 
           <div className="admin__header">
-            <img className="admin__avatar" src={ADMIN.avatar} alt={ADMIN.name} />
+            <img
+              className="admin__avatar"
+              src={ADMIN.avatar}
+              alt={ADMIN.name}
+            />
             <div>
               <h1 className="admin__name">{ADMIN.name}</h1>
               <p className="admin__meta">
@@ -366,7 +406,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <div className="admin-stat" key={`${stat.label}-${index}`}>
                     <span className="admin-stat__label">{stat.label}</span>
                     <strong className="admin-stat__value">{stat.value}</strong>
-                    <span className="admin-stat__trend">+{stat.trend} за неделю</span>
+                    <span className="admin-stat__trend">
+                      +{stat.trend} за неделю
+                    </span>
                   </div>
                 ))}
               </div>
@@ -375,29 +417,44 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                 <section className="admin-card">
                   <h2 className="admin-card__title">Последние заказы</h2>
                   <div className="admin-table">
-                    {dataAllPurchases.slice(0, 4).map((order) => (
-                      <div className="admin-table__row" key={order.id_purchases}>
-                        <span className="admin-table__strong">{order.id_purchases}</span>
-                        <span>{order.user}</span>
-                        <span>{order.total}</span>
-                        <span className={`admin-badge ${statusClass(order.status)}`}>
-                          {order.status}
-                        </span>
-                      </div>
-                    ))}
+                    {dataAllPurchases
+                      .toReversed()
+                      .slice(0, 4)
+                      .map((order) => (
+                        <div
+                          className="admin-table__row"
+                          key={order.id_purchases}
+                        >
+                          <span className="admin-table__strong">
+                            {order.id_purchases}
+                          </span>
+                          <span>{order.user}</span>
+                          <span>{order.total}</span>
+                          <span
+                            className={`admin-badge ${statusClass(order.status)}`}
+                          >
+                            {order.status}
+                          </span>
+                        </div>
+                      ))}
                   </div>
                 </section>
 
                 <section className="admin-card">
                   <h2 className="admin-card__title">Новые пользователи</h2>
                   <div className="admin-table">
-                    {dataAllUsers.slice(0, 4).map((user) => (
-                      <div className="admin-table__row" key={user.id_user}>
-                        <span className="admin-table__strong">{user.name}</span>
-                        <span>{user.email}</span>
-                        <span>{user.role}</span>
-                      </div>
-                    ))}
+                    {dataAllUsers
+                      .toReversed()
+                      .slice(0, 4)
+                      .map((user) => (
+                        <div className="admin-table__row" key={user.id_user}>
+                          <span className="admin-table__strong">
+                            {user.name}
+                          </span>
+                          <span>{user.email}</span>
+                          <span>{user.role}</span>
+                        </div>
+                      ))}
                   </div>
                 </section>
               </div>
@@ -408,7 +465,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
             <section className="admin-card">
               <div className="admin-card__head">
                 <h2 className="admin-card__title">Товары</h2>
-                <button type="button" className="btn btn--dark" onClick={openProductModal}>
+                <button
+                  type="button"
+                  className="btn btn--dark"
+                  onClick={openProductModal}
+                >
                   + Добавить товар
                 </button>
               </div>
@@ -416,24 +477,36 @@ const AdminPage = ({ onBack, ...headerProps }) => {
               <div className="admin-table admin-table--products">
                 {products.length ? (
                   visibleProducts.map((product) => (
-                    <div className="admin-table__row admin-products-row" key={product.id}>
+                    <div
+                      className="admin-table__row admin-products-row"
+                      key={product.id}
+                    >
                       <img
                         className="admin-table__thumb"
-                        src={product.url_link || productPlaceholder(product.name?.slice(0, 3) || "IMG")}
+                        src={
+                          product.url_link ||
+                          productPlaceholder(product.name?.slice(0, 3) || "IMG")
+                        }
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
                       />
-                      <span className="admin-table__strong">{product.name}</span>
+                      <span className="admin-table__strong">
+                        {product.name}
+                      </span>
                       <span>{product.category}</span>
                       <span>${Number(product.price).toFixed(2)}</span>
-                      <span className={`admin-badge ${statusClass("Активен")}`}>Активен</span>
+                      <span className={`admin-badge ${statusClass("Активен")}`}>
+                        Активен
+                      </span>
                       <button
                         type="button"
                         className="admin-product-delete"
                         title="Удалить товар"
                         aria-label={`Удалить ${product.name}`}
-                        onClick={() => handleDeleteProduct(product.id, product.name)}
+                        onClick={() =>
+                          handleDeleteProduct(product.id, product.name)
+                        }
                       >
                         ×
                       </button>
@@ -449,7 +522,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <button
                     type="button"
                     className="admin-pagination__btn"
-                    onClick={() => setProductsPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setProductsPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={productsPage === 1}
                   >
                     ← Назад
@@ -460,7 +535,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <button
                     type="button"
                     className="admin-pagination__btn"
-                    onClick={() => setProductsPage((current) => Math.min(totalProductsPages, current + 1))}
+                    onClick={() =>
+                      setProductsPage((current) =>
+                        Math.min(totalProductsPages, current + 1),
+                      )
+                    }
                     disabled={productsPage === totalProductsPages}
                   >
                     Вперёд →
@@ -476,11 +555,15 @@ const AdminPage = ({ onBack, ...headerProps }) => {
               <div className="admin-table admin-table--orders">
                 {visibleOrders.map((order) => (
                   <div className="admin-table__row" key={order.id_purchases}>
-                    <span className="admin-table__strong">Id заказа: {order.id_purchases}</span>
+                    <span className="admin-table__strong">
+                      Id заказа: {order.id_purchases}
+                    </span>
                     <span>{order.user}</span>
                     <span>{order.date}</span>
                     <span>{order.total}</span>
-                    <span className={`admin-badge ${statusClass(order.status)}`}>
+                    <span
+                      className={`admin-badge ${statusClass(order.status)}`}
+                    >
                       {order.status}
                     </span>
                   </div>
@@ -492,7 +575,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <button
                     type="button"
                     className="admin-orders-pagination__btn"
-                    onClick={() => setOrdersPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setOrdersPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={ordersPage === 1}
                   >
                     ← Назад
@@ -503,7 +588,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <button
                     type="button"
                     className="admin-orders-pagination__btn"
-                    onClick={() => setOrdersPage((current) => Math.min(totalOrdersPages, current + 1))}
+                    onClick={() =>
+                      setOrdersPage((current) =>
+                        Math.min(totalOrdersPages, current + 1),
+                      )
+                    }
                     disabled={ordersPage === totalOrdersPages}
                   >
                     Вперёд →
@@ -533,7 +622,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <button
                     type="button"
                     className="admin-pagination__btn"
-                    onClick={() => setUsersPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setUsersPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={usersPage === 1}
                   >
                     ← Назад
@@ -544,7 +635,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                   <button
                     type="button"
                     className="admin-pagination__btn"
-                    onClick={() => setUsersPage((current) => Math.min(totalUsersPages, current + 1))}
+                    onClick={() =>
+                      setUsersPage((current) =>
+                        Math.min(totalUsersPages, current + 1),
+                      )
+                    }
                     disabled={usersPage === totalUsersPages}
                   >
                     Вперёд →
@@ -707,7 +802,9 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                 <small>JPG, PNG или WEBP. Максимум 5 МБ.</small>
               </div>
 
-              {productError && <p className="admin-product-error">{productError}</p>}
+              {productError && (
+                <p className="admin-product-error">{productError}</p>
+              )}
 
               <div className="admin-product-form__actions">
                 <button
@@ -718,7 +815,11 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                 >
                   Отмена
                 </button>
-                <button type="submit" className="btn btn--dark" disabled={isSubmitting}>
+                <button
+                  type="submit"
+                  className="btn btn--dark"
+                  disabled={isSubmitting}
+                >
                   {isSubmitting ? "Сохранение..." : "Добавить товар"}
                 </button>
               </div>

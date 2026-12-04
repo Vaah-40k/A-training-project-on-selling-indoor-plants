@@ -32,7 +32,7 @@ const ProductModal = ({ product, onClose, onAddToCart }) => {
 
         <div className="modal__body">
           <div className="modal__img">
-            <img src={product.img} alt={product.name} />
+            <img src={product.img || product.url_link} alt={product.name} />
           </div>
 
           <div className="modal__info">

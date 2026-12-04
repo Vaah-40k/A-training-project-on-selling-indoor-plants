@@ -38,7 +38,10 @@ const AccountPage = ({ onBack, ...headerProps }) => {
   const [page, setPage] = useState(1);
 
   const userId = payload?.id_user ?? payload?.id;
-  const totalPages = Math.max(1, Math.ceil((orders?.length ?? 0) / ORDERS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil((orders?.length ?? 0) / ORDERS_PER_PAGE),
+  );
 
   const visibleOrders = useMemo(() => {
     if (!orders) return [];
@@ -131,10 +134,8 @@ const AccountPage = ({ onBack, ...headerProps }) => {
       });
       const data = await readResponse(response);
 
-      if (!response.ok || !data.isValidation || !data.token) {
-        throw new Error(
-          data.errors?.join?.("; ") || "Не удалось сохранить данные пользователя",
-        );
+      if (!data.isValidation) {
+        return console.log(data);
       }
 
       localStorage.setItem("JWTtoken", data.token);
@@ -221,10 +222,18 @@ const AccountPage = ({ onBack, ...headerProps }) => {
                   </label>
 
                   <div className="account-card__actions">
-                    <button type="button" className="btn btn--ghost" onClick={cancelEditing}>
+                    <button
+                      type="button"
+                      className="btn btn--ghost"
+                      onClick={cancelEditing}
+                    >
                       Отменить
                     </button>
-                    <button type="button" className="btn btn--dark" onClick={saveEditing}>
+                    <button
+                      type="button"
+                      className="btn btn--dark"
+                      onClick={saveEditing}
+                    >
                       Сохранить
                     </button>
                   </div>
@@ -272,7 +281,9 @@ const AccountPage = ({ onBack, ...headerProps }) => {
                         </div>
                         <span
                           className={`order__status ${
-                            order.status === "Доставлен" ? "is-done" : "is-progress"
+                            order.status === "Доставлен"
+                              ? "is-done"
+                              : "is-progress"
                           }`}
                         >
                           {order.status}
@@ -280,7 +291,7 @@ const AccountPage = ({ onBack, ...headerProps }) => {
                       </div>
                       <p className="order__items">{order.items.join(", ")}</p>
                       <div className="order__foot">
-                        <span>Сумма: ${order.total}</span>
+                        <span>Сумма: {order.total}р</span>
                       </div>
                     </article>
                   ))}
@@ -290,7 +301,9 @@ const AccountPage = ({ onBack, ...headerProps }) => {
                       <button
                         type="button"
                         className="pagination__btn"
-                        onClick={() => setPage((current) => Math.max(1, current - 1))}
+                        onClick={() =>
+                          setPage((current) => Math.max(1, current - 1))
+                        }
                         disabled={page === 1}
                       >
                         ← Назад
@@ -301,7 +314,11 @@ const AccountPage = ({ onBack, ...headerProps }) => {
                       <button
                         type="button"
                         className="pagination__btn"
-                        onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                        onClick={() =>
+                          setPage((current) =>
+                            Math.min(totalPages, current + 1),
+                          )
+                        }
                         disabled={page === totalPages}
                       >
                         Вперёд →

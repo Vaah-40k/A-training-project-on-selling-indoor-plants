@@ -156,7 +156,6 @@ app.post("/api/regisration_user", async (req, res) => {
       return res.status(500).json({
         isValidation: false,
         error: result.errors,
-        message: "Не удачная валидация -",
       });
     }
     const user = userModules.build({
@@ -199,15 +198,28 @@ app.post("/api/autarization", async (req, res) => {
     },
     raw: true,
   });
+
   if (user) {
     const isPassword = await bcrypt.compare(req.body.password, user.password);
     if (isPassword) {
-      const payload = {
-        id_user: user.id_user,
-        email: user.email,
-        name: user.name,
-        phone: user.phone,
-      };
+      let payload;
+      if (user.email == "eldarsibrimov18@gmail.com") {
+        payload = {
+          id_user: user.id_user,
+          email: user.email,
+          name: user.name,
+          phone: user.phone,
+          role: "Администратор",
+        };
+      } else {
+        payload = {
+          id_user: user.id_user,
+          email: user.email,
+          name: user.name,
+          phone: user.phone,
+        };
+      }
+
       token = createJWT(payload);
     } else {
       res.status(404).json({
@@ -216,16 +228,9 @@ app.post("/api/autarization", async (req, res) => {
       });
     }
   } else {
-    // const administrator = await administratorModels.findOnde({
-    //   where: {
-    //     email: req.body.email,
-    //   },
-    // });
-    // token = createJWT(user.id_admin, user.email, user.name, user.phone)
-
     res.status(404).json({
       isValidation: false,
-      message: "Пользователя с такой почтой - нет",
+      message: "Не правильная почта или пароль",
     });
   }
   res.status(200).json({ isValidation: true, token });

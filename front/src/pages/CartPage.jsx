@@ -58,7 +58,10 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
           throw new Error(data.message || "Не удалось загрузить корзину");
         }
 
-        if (data.message === "Ваша корзина пуста" || !Array.isArray(data.data)) {
+        if (
+          data.message === "Ваша корзина пуста" ||
+          !Array.isArray(data.data)
+        ) {
           replaceCart([]);
           return;
         }
@@ -86,7 +89,9 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
   }, [userId, isAuthenticated, replaceCart]);
 
   const changeQty = async (plantId, delta) => {
-    const currentItem = items.find((item) => String(item.id) === String(plantId));
+    const currentItem = items.find(
+      (item) => String(item.id) === String(plantId),
+    );
     if (!currentItem || currentItem.qty + delta < 1) return;
 
     if (!isAuthenticated) {
@@ -233,7 +238,11 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
               <p className="cart__success-text">
                 Спасибо за покупку. Мы свяжемся с вами в ближайшее время.
               </p>
-              <button type="button" className="btn btn--dark" onClick={onShopNow}>
+              <button
+                type="button"
+                className="btn btn--dark"
+                onClick={onShopNow}
+              >
                 Продолжить покупки
               </button>
             </div>
@@ -248,7 +257,11 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
               {items.length === 0 ? (
                 <div className="cart__empty">
                   <p>Ваша корзина пуста.</p>
-                  <button type="button" className="btn btn--dark" onClick={onShopNow}>
+                  <button
+                    type="button"
+                    className="btn btn--dark"
+                    onClick={onShopNow}
+                  >
                     Перейти в каталог
                   </button>
                 </div>
@@ -258,28 +271,41 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                     {items.map((item) => (
                       <article className="cart-item" key={item.id}>
                         <div className="cart-item__img">
-                          <img src={item.img} alt={item.name} loading="lazy" decoding="async" />
+                          <img
+                            src={item.img}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </div>
 
                         <div className="cart-item__info">
                           <h3 className="cart-item__name">{item.name}</h3>
                           <span className="cart-item__price">
-                            ${Number(item.price || 0).toFixed(2)}
+                            {Number(item.price || 0).toFixed(2)}р
                           </span>
                         </div>
 
                         <div className="cart-item__qty">
-                          <button type="button" onClick={() => changeQty(item.id, -1)} aria-label={`Уменьшить количество ${item.name}`}>
+                          <button
+                            type="button"
+                            onClick={() => changeQty(item.id, -1)}
+                            aria-label={`Уменьшить количество ${item.name}`}
+                          >
                             −
                           </button>
                           <span>{item.qty}</span>
-                          <button type="button" onClick={() => changeQty(item.id, 1)} aria-label={`Увеличить количество ${item.name}`}>
+                          <button
+                            type="button"
+                            onClick={() => changeQty(item.id, 1)}
+                            aria-label={`Увеличить количество ${item.name}`}
+                          >
                             +
                           </button>
                         </div>
 
                         <div className="cart-item__subtotal">
-                          ${(Number(item.price || 0) * item.qty).toFixed(2)}
+                          {(Number(item.price || 0) * item.qty).toFixed(2)}р
                         </div>
 
                         <button
@@ -293,7 +319,11 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                       </article>
                     ))}
 
-                    <button type="button" className="cart__clear" onClick={removeAllBasket}>
+                    <button
+                      type="button"
+                      className="cart__clear"
+                      onClick={removeAllBasket}
+                    >
                       Очистить корзину
                     </button>
                   </div>
@@ -302,7 +332,9 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                     <h2 className="cart__summary-title">Итого</h2>
                     <div className="cart__summary-row">
                       <span>Товары</span>
-                      <span>{items.reduce((sum, item) => sum + item.qty, 0)} шт.</span>
+                      <span>
+                        {items.reduce((sum, item) => sum + item.qty, 0)} шт.
+                      </span>
                     </div>
                     <div className="cart__summary-row">
                       <span>Доставка</span>
@@ -310,7 +342,7 @@ const CartPage = ({ onBack, onShopNow, onRequireAuth, ...headerProps }) => {
                     </div>
                     <div className="cart__summary-row cart__summary-row--total">
                       <span>Сумма</span>
-                      <span>${totalPrice.toFixed(2)}</span>
+                      <span>{totalPrice.toFixed(2)}р</span>
                     </div>
                     <button
                       type="button"

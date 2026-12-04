@@ -38,7 +38,7 @@ const ProductModal = ({ product, onClose, onAddToCart }) => {
           <div className="modal__info">
             <span className="modal__category">{product.category}</span>
             <h2 className="modal__title">{product.name}</h2>
-            <span className="modal__price">{product.price}</span>
+            <span className="modal__price">{product.price}р</span>
             <p className="modal__desc">{product.description}</p>
 
             <div className="modal__care">

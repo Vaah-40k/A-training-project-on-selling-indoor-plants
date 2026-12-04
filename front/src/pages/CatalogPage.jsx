@@ -50,7 +50,10 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
   const gridRef = useRef(null);
 
   const categories = useMemo(
-    () => ["Все", ...new Set(products.map((product) => product.category).filter(Boolean))],
+    () => [
+      "Все",
+      ...new Set(products.map((product) => product.category).filter(Boolean)),
+    ],
     [products],
   );
 
@@ -62,7 +65,10 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
     [products, activeCategory],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE),
+  );
   const visibleProducts = useMemo(() => {
     const start = (page - 1) * PRODUCTS_PER_PAGE;
     return filteredProducts.slice(start, start + PRODUCTS_PER_PAGE);
@@ -89,7 +95,9 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
         });
 
         if (!response.ok) {
-          throw new Error(`Не удалось загрузить каталог (HTTP ${response.status})`);
+          throw new Error(
+            `Не удалось загрузить каталог (HTTP ${response.status})`,
+          );
         }
 
         const data = await response.json();
@@ -182,8 +190,12 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
                 <div className="catalog-card__info">
                   <div>
                     <h3 className="catalog-card__name">{product.name}</h3>
-                    <span className="catalog-card__category">{product.category}</span>
-                    <span className="catalog-card__price">${product.price}</span>
+                    <span className="catalog-card__category">
+                      {product.category}
+                    </span>
+                    <span className="catalog-card__price">
+                      {product.price}р
+                    </span>
                   </div>
 
                   <button
@@ -207,7 +219,10 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
           )}
 
           {totalPages > 1 && (
-            <nav className="catalog__pagination" aria-label="Пагинация каталога">
+            <nav
+              className="catalog__pagination"
+              aria-label="Пагинация каталога"
+            >
               <button
                 type="button"
                 className="catalog__page-btn"
@@ -220,7 +235,10 @@ const CatalogPage = ({ onBack, ...headerProps }) => {
 
               {getPageNumbers(page, totalPages).map((pageNumber, index) =>
                 pageNumber === "…" ? (
-                  <span className="catalog__page-ellipsis" key={`ellipsis-${index}`}>
+                  <span
+                    className="catalog__page-ellipsis"
+                    key={`ellipsis-${index}`}
+                  >
                     …
                   </span>
                 ) : (

@@ -60,8 +60,8 @@ const LoginPage = ({ onBack, onGoRegister }) => {
       });
       const data = await readResponse(response);
 
-      if (!response.ok || !data.isValidation || !data.token) {
-        throw new Error(data.message || "Неверная почта или пароль");
+      if (!data.isValidation) {
+        return console.log(data);
       }
 
       localStorage.setItem("JWTtoken", data.token);
@@ -115,12 +115,18 @@ const LoginPage = ({ onBack, onGoRegister }) => {
                 placeholder="••••••"
                 autoComplete="current-password"
               />
-              {errors.password && <em className="auth__error">{errors.password}</em>}
+              {errors.password && (
+                <em className="auth__error">{errors.password}</em>
+              )}
             </label>
 
             {errors.server && <em className="auth__error">{errors.server}</em>}
 
-            <button type="submit" className="btn btn--dark auth__submit" disabled={submitting}>
+            <button
+              type="submit"
+              className="btn btn--dark auth__submit"
+              disabled={submitting}
+            >
               {submitting ? "Входим..." : "Войти"}
             </button>
           </form>

@@ -53,7 +53,7 @@ const advantages = [
   {
     icon: iconShipping,
     title: "Бесплатная доставка",
-    text: "На все заказы от $50",
+    text: "На все заказы от 5000р",
   },
   {
     icon: iconPayment,

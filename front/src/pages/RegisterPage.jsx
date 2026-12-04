@@ -78,14 +78,8 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
       });
       const data = await readResponse(response);
 
-      if (
-        !response.ok ||
-        data.isValidation === false ||
-        data.success === false
-      ) {
-        throw new Error(
-          data.message || `Не удалось перенести товар «${item.name}» в аккаунт`,
-        );
+      if (!data.isValidation) {
+        return console.log(data);
       }
     }
   };
@@ -111,17 +105,10 @@ const RegisterPage = ({ onBack, onGoLogin, onRegistrationSuccess }) => {
       });
       const data = await readResponse(response);
 
-      if (!response.ok || !data.isValidation || !data.token) {
-        const validationMessage = Array.isArray(data.error)
-          ? data.error.join("; ")
-          : data.message || data.error;
-        throw new Error(
-          validationMessage || "Не удалось зарегистрировать пользователя",
-        );
+      if (!data.isValidation) {
+        return console.log(data);
       }
 
-      // Сначала переносим гостевую корзину. Токен и локальную корзину
-      // сохраняем только после успешного переноса всех товаров.
       await transferGuestCart(data.token);
 
       localStorage.setItem("JWTtoken", data.token);

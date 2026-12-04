@@ -40,7 +40,7 @@ const Header = ({
 }) => {
   const { totalCount } = useCart();
   const user = jwtDecoded() ?? {};
-
+  console.log(user);
   const isAdmin = user.email === "eldarsibrimov18@gmail.com";
   // Сохраняем прежнее поведение: отсутствие флага трактуется как авторизация.
   const isAuthorized = user.haveJSTtoken ?? true;

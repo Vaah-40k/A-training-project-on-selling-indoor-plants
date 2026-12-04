@@ -196,12 +196,12 @@ const AdminPage = ({ onBack, ...headerProps }) => {
           const userKey = String(order.id_user);
           orderCounts.set(userKey, (orderCounts.get(userKey) || 0) + 1);
         });
-
+        console.log(users);
         setDataAllUsers(
           users.map((user) => ({
             email: user.email,
             id_user: user.id_user,
-            joined: "12",
+            joined: user.createdAt,
             name: user.name,
             orders: orderCounts.get(String(user.id_user)) || 0,
             role: "Покупатель",
@@ -495,7 +495,7 @@ const AdminPage = ({ onBack, ...headerProps }) => {
                         {product.name}
                       </span>
                       <span>{product.category}</span>
-                      <span>${Number(product.price).toFixed(2)}</span>
+                      <span>{Number(product.price).toFixed(2)}р</span>
                       <span className={`admin-badge ${statusClass("Активен")}`}>
                         Активен
                       </span>
@@ -700,7 +700,7 @@ const AdminPage = ({ onBack, ...headerProps }) => {
               </label>
 
               <label className="admin-product-field">
-                <span>Цена ($)</span>
+                <span>Цена (р)</span>
                 <input
                   type="number"
                   name="price"

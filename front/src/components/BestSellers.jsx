@@ -15,70 +15,6 @@ const cartAddIcon = `data:image/svg+xml;utf8,${encodeURIComponent(
   </svg>`,
 )}`;
 
-// TODO: нужно определиться, как у нас выбираются бестселлеры
-const products = [
-  {
-    id: 1,
-    img: snakePlant,
-    name: "Сансевиерия",
-    price: "$24.99",
-    category: "Комнатные",
-    description:
-      "Неприхотливое суккулентное растение с жёсткими вертикальными листьями. Отлично очищает воздух и переносит редкий полив — идеальный выбор для новичков.",
-    care: {
-      light: "Яркий рассеянный или полутень",
-      water: "Раз в 2–3 недели, давать почве просохнуть",
-      humidity: "Не требовательна",
-      temp: "+18…+30 °C",
-    },
-  },
-  {
-    id: 2,
-    img: peaceLily,
-    name: "Спатифиллум",
-    price: "$22.99",
-    category: "Комнатные",
-    description:
-      "Элегантное растение с белыми «парусами» соцветий. Любит рассеянный свет и регулярный полив, отлично подходит для спальни и гостиной.",
-    care: {
-      light: "Полутень или рассеянный свет",
-      water: "2–3 раза в неделю, мягкой водой",
-      humidity: "Высокая, полезно опрыскивать",
-      temp: "+18…+25 °C",
-    },
-  },
-  {
-    id: 3,
-    img: monstera,
-    name: "Монстера",
-    price: "$29.99",
-    category: "Комнатные",
-    description:
-      "Крупное тропическое растение с характерными резными листьями. Быстро растёт и становится эффектным акцентом интерьера.",
-    care: {
-      light: "Яркий рассеянный, без прямых лучей",
-      water: "1 раз в неделю, обильно",
-      humidity: "Высокая, желательно опрыскивать",
-      temp: "+20…+28 °C",
-    },
-  },
-  {
-    id: 4,
-    img: zzPlant,
-    name: "Замиокулькас",
-    price: "$26.99",
-    category: "Комнатные",
-    description:
-      "«Долларовое дерево» с глянцевыми тёмно-зелёными листьями. Запасает влагу в клубнях, поэтому переносит длительную засуху без вреда.",
-    care: {
-      light: "Яркий рассеянный или полутень",
-      water: "Раз в 2–3 недели, умеренный",
-      humidity: "Низкая, не требует опрыскивания",
-      temp: "+16…+26 °C",
-    },
-  },
-];
-
 const BestSellers = () => {
   const { addToCart } = useCart();
   const [payloadUserData] = useState(() => jwtDecoded());
@@ -120,7 +56,7 @@ const BestSellers = () => {
               <div className="product__info">
                 <div>
                   <h3 className="product__name">{p.name}</h3>
-                  <span className="product__price">{p.price}</span>
+                  <span className="product__price">{p.price}р</span>
                 </div>
                 <button
                   className="product__add"

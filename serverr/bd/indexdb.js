@@ -13,6 +13,8 @@ const sequelize = new Sequelize(
     dialect: "mysql",
     host: process.env.DB_HOST || "localhost",
     logging: false,
+    port: Number(process.env.DB_PORT || 3306),
+
     pool: {
       max: 10,
       min: 0,

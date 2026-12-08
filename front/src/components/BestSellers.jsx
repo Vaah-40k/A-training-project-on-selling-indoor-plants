@@ -3,10 +3,6 @@ import "../assets/styles/BestSellers.css";
 import { useCart } from "../context/CartContext";
 import ProductModal from "../components/ProductModal";
 import { jwtDecoded } from "../utils/jwtDecoded";
-import snakePlant from "../assets/img/product-snake.jpg";
-import peaceLily from "../assets/img/product-peace-lily.jpg";
-import monstera from "../assets/img/product-monstera.jpg";
-import zzPlant from "../assets/img/product-zz.jpg";
 
 const cartAddIcon = `data:image/svg+xml;utf8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -26,7 +22,6 @@ const BestSellers = () => {
       const respone = await fetch("/api/most_popular_plants");
       const data = await respone.json();
 
-      console.log(data);
       setBestseller(data.bestsellers);
     };
     fetchRequest();

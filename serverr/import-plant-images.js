@@ -167,7 +167,7 @@ async function main() {
       console.log(
         `Подключение к БД: ${
           dbConfig.host || "не указан"
-        }:${dbConfig.port || 3306}/${dbConfig.database || "не указана"}`,
+        }:${dbConfig.port || 3310}/${dbConfig.database || "не указана"}`,
       );
 
       await plugs.sequelize.authenticate();
